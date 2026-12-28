@@ -50,7 +50,10 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
   const databaseName = options.databaseName ?? DATABASE_NAME;
 
   let published: DatabaseClient | null = null;
+  let active: DatabaseClient | null = null;
   let initPromise: Promise<void> | null = null;
+  let closePromise: Promise<void> | null = null;
+  let generation = 0;
 
   async function closeQuietly(database: DatabaseClient | null): Promise<void> {
     if (!database) {
@@ -64,12 +67,17 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
     }
   }
 
-  async function runInitialization(): Promise<void> {
+  async function runInitialization(token: number): Promise<void> {
     assertMigrationRegistry(migrations);
 
     let opened: DatabaseClient | null = null;
     try {
       opened = await options.open(databaseName);
+      active = opened;
+      if (token !== generation) {
+        throw new DatabaseInitializationError('unavailable');
+      }
+
       const applied = await inspectDatabaseCompatibility(opened, migrations);
       await configureSupportedConnection(opened);
 
@@ -81,12 +89,23 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
       }
 
       const history = await inspectDatabaseCompatibility(opened, migrations);
+      if (token !== generation) {
+        throw new DatabaseInitializationError('unavailable');
+      }
+
       logDevelopmentMigrationState(history);
       published = opened;
       opened = null;
+      active = null;
     } catch (error) {
-      published = null;
+      if (published === opened) {
+        published = null;
+      }
       await closeQuietly(opened);
+      if (active === opened) {
+        active = null;
+      }
+      opened = null;
       if (error instanceof DatabaseInitializationError) {
         throw error;
       }
@@ -94,22 +113,30 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
     }
   }
 
-  return {
-    initialize() {
-      if (published) {
-        return Promise.resolve();
-      }
-      if (initPromise) {
-        return initPromise;
-      }
+  function initialize(): Promise<void> {
+    if (closePromise) {
+      return closePromise.then(() => initialize());
+    }
+    if (published) {
+      return Promise.resolve();
+    }
+    if (initPromise) {
+      return initPromise;
+    }
 
-      initPromise = runInitialization().catch((error: unknown) => {
+    const token = generation;
+    initPromise = runInitialization(token).catch((error: unknown) => {
+      if (token === generation) {
         initPromise = null;
         published = null;
-        throw error;
-      });
-      return initPromise;
-    },
+      }
+      throw error;
+    });
+    return initPromise;
+  }
+
+  return {
+    initialize,
     getDatabase() {
       if (!published) {
         throw new DatabaseInitializationError('unavailable');
@@ -117,10 +144,34 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
       return published;
     },
     async close() {
-      const current = published;
-      published = null;
-      initPromise = null;
-      await closeQuietly(current);
+      if (closePromise) {
+        return closePromise;
+      }
+
+      generation += 1;
+      closePromise = (async () => {
+        const pendingInit = initPromise;
+        const current = published;
+        published = null;
+
+        if (pendingInit) {
+          try {
+            await pendingInit;
+          } catch {
+            // Initialization may fail or abort because this close invalidated it.
+          }
+        }
+
+        const leftover = published ?? active;
+        published = null;
+        active = null;
+        initPromise = null;
+        await closeQuietly(current ?? leftover);
+      })().finally(() => {
+        closePromise = null;
+      });
+
+      return closePromise;
     },
   };
 }

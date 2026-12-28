@@ -11,7 +11,7 @@ export type DatabaseSnapshot = {
 export async function snapshotDatabase(database: DatabaseClient): Promise<DatabaseSnapshot> {
   const journal = await database.getFirstAsync<{ journal_mode: string }>('PRAGMA journal_mode');
   const objects = await database.getAllAsync<{ name: string; type: string; sql: string | null }>(
-    "SELECT name, type, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name, type",
+    "SELECT name, type, sql FROM sqlite_master WHERE lower(substr(name, 1, 7)) <> 'sqlite_' ORDER BY name, type",
   );
 
   const tables: Record<string, unknown[]> = {};

@@ -149,6 +149,67 @@ describe('mocked database initialization', () => {
     expect(session.getDatabase()).toBe(second);
   });
 
+  it('does not publish a stale connection if close runs during initialization', async () => {
+    let releaseOpen: (() => void) | undefined;
+    const opened = new Promise<void>((resolve) => {
+      releaseOpen = resolve;
+    });
+    const fake = createFakeDatabase();
+    let openCount = 0;
+    const session = createDatabaseSession({
+      open: async () => {
+        openCount += 1;
+        await opened;
+        return fake;
+      },
+    });
+
+    const pendingInit = session.initialize();
+    const closing = session.close();
+    expect(openCount).toBe(1);
+
+    releaseOpen?.();
+    await closing;
+    await expect(pendingInit).rejects.toBeInstanceOf(DatabaseInitializationError);
+    expect(fake.closed).toBe(true);
+    expect(() => session.getDatabase()).toThrow(DatabaseInitializationError);
+    expect(openCount).toBe(1);
+  });
+
+  it('does not open a duplicate connection if initialize is called while close is in progress', async () => {
+    let releaseOpen: (() => void) | undefined;
+    const firstOpen = new Promise<void>((resolve) => {
+      releaseOpen = resolve;
+    });
+    const first = createFakeDatabase();
+    const second = createFakeDatabase();
+    let openCount = 0;
+    const session = createDatabaseSession({
+      open: async () => {
+        openCount += 1;
+        if (openCount === 1) {
+          await firstOpen;
+          return first;
+        }
+        return second;
+      },
+    });
+
+    const pendingInit = session.initialize();
+    const closing = session.close();
+    const overlappingInit = session.initialize();
+    expect(openCount).toBe(1);
+
+    releaseOpen?.();
+    await closing;
+    await expect(pendingInit).rejects.toBeInstanceOf(DatabaseInitializationError);
+    await overlappingInit;
+
+    expect(openCount).toBe(2);
+    expect(first.closed).toBe(true);
+    expect(session.getDatabase()).toBe(second);
+  });
+
   it('never deletes or resets the database during initialization failure', async () => {
     const fake = createFakeDatabase({
       objects: [{ name: 'leftover', type: 'table' }],

@@ -59,7 +59,7 @@ export async function inspectDatabaseCompatibility(
   migrations: readonly Migration[],
 ): Promise<MigrationRow[]> {
   const objects = await database.getAllAsync<MasterObject>(
-    "SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+    "SELECT name, type FROM sqlite_master WHERE lower(substr(name, 1, 7)) <> 'sqlite_' ORDER BY name",
   );
 
   if (objects.length === 0) {

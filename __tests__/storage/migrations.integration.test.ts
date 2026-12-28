@@ -251,6 +251,23 @@ describe('SQLite integration: migrations', () => {
     expect(after).toEqual(before);
   });
 
+  it('treats a user table named sqliteNotes as application data, not an internal SQLite object', async () => {
+    await withRawDatabase(filePath, async (database) => {
+      await database.execAsync(
+        'CREATE TABLE sqliteNotes (id INTEGER PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
+      );
+      await database.runAsync('INSERT INTO sqliteNotes (id, value) VALUES (?, ?)', [1, 'keep']);
+    });
+    const before = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+
+    const { session } = createSession(filePath);
+    await expect(session.initialize()).rejects.toMatchObject({ kind: 'unsupported' });
+
+    const after = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+    expect(before.tables.sqliteNotes).toEqual([{ id: 1, value: 'keep' }]);
+    expect(after).toEqual(before);
+  });
+
   it('shares one initialization across concurrent callers', async () => {
     const { session, getOpenCount } = createSession(filePath);
 
