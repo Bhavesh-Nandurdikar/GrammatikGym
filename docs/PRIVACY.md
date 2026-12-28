@@ -20,14 +20,18 @@ These principles are also recorded in [AGENTS.md](../AGENTS.md).
 
 ## Current data storage
 
-F004 stores only local database infrastructure:
+The local database stores infrastructure and F005 preferences:
 
 - Database file: `grammatikgym.db` in the private application sandbox.
-- Contents: the `schema_migrations` history table. No grammar, vocabulary, progress or preference
-  records exist yet.
+- Contents: the `schema_migrations` history table and one `user_preferences` row.
+- Preference fields: CEFR level, nullable daily training duration, and Vocabulary, Grammar and
+  Sentence building weights.
+- No personal identifiers, accounts, analytics identifiers or teaching-language setting are stored.
+
+Preference values stay on the device. GrammatikGym does not transmit them, log them or request a
+storage permission for this sandbox file.
 
 The database is opened with `expo-sqlite`. That library does not send database contents to a server.
-The app requests no storage permission for this sandbox file.
 
 Development builds may log the current schema version and the `applied_at` timestamp of the latest
 migration. Those values are infrastructure metadata, not learning records. Production builds do not
@@ -53,17 +57,18 @@ learning data.
 
 ## Third-party review
 
-| Dependency          | Privacy note                                                              |
-| ------------------- | ------------------------------------------------------------------------- |
-| `expo-sqlite`       | Local SQLite access. FTS, SQLCipher and change listeners are not enabled. |
-| Expo / React Native | Existing runtime. No analytics SDK was added.                             |
-| Ionicons            | Bundled locally. Icon rendering does not fetch fonts from the network.    |
+| Dependency                       | Privacy note                                                              |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `expo-sqlite`                    | Local SQLite access. FTS, SQLCipher and change listeners are not enabled. |
+| `@react-native-community/slider` | Local UI control. No network, identity or telemetry behaviour is used.    |
+| Expo / React Native              | Existing runtime. No analytics SDK was added.                             |
+| Ionicons                         | Bundled locally. Icon rendering does not fetch fonts from the network.    |
 
 No ORM, backend client, crash reporter or advertising SDK was added.
 
 ## Outstanding pre-release tasks
 
-These items are not completed by F004:
+These items are not completed by F005:
 
 - GDPR privacy notice, lawful basis and data-subject rights.
 - German privacy legislation review, including any applicable BDSG or TDDDG duties.

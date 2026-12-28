@@ -14,17 +14,18 @@ app.json                Expo configuration
 assets/                 app icons and the bundled Ionicons font
 src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
-src/components/         shared header, screen layout and database error state
-src/storage/            local SQLite connection, inspection and migrations
+src/components/         shared header, screen layout, sliders and database error state
+src/domain/             preference types, validation and training-plan allocation
+src/storage/            local SQLite connection, inspection, migrations and preferences
 src/theme/              application, learning and feedback colours, spacing and typography
-__tests__/              tests for the root component, theme and storage
+__tests__/              tests for the root component, theme, storage and preferences
 docs/                   architecture, privacy and feature documents
 ```
 
 `App.tsx` loads the local icon font, initializes the local SQLite database and renders the root
 navigator after both have settled. Font loading and database initialization start concurrently.
-Navigation configuration stays in `src/navigation/`. Screens remain placeholders and do not contain
-navigation setup or SQL.
+Navigation configuration stays in `src/navigation/`. Home, Learn, Practice and Progress remain
+placeholders. Settings is the preferences screen. Screens do not contain navigation setup or SQL.
 
 ## Navigation
 
@@ -90,8 +91,15 @@ records `version`, `name` and `applied_at`. Completed migrations are not execute
 unrecognised, inconsistent or newer database fails safely and is left unchanged. `PRAGMA user_version`
 is not used.
 
-F004 stores only migration metadata. It does not create grammar, vocabulary, progress or preference
-tables.
+Schema version 2 adds a singleton `user_preferences` row for CEFR level, nullable daily training
+duration and the three learning-focus weights. Preference reads and writes use parameterised SQL.
+Invalid or missing preference data is not replaced with defaults. F005 does not create grammar,
+vocabulary or progress tables.
+
+Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
+immediately. Focus sliders update the preview while moving and persist when sliding completes. Writes
+are serialised so rapid changes keep their order. Leaving Settings flushes any completed unsaved
+change.
 
 Application version, database schema version and learning-content version are independent. Future
 content updates must use stable identifiers, transactional import and skipped-version upgrades, and
@@ -100,7 +108,8 @@ curriculum features.
 
 ## Planned structure
 
-Create each remaining directory under `src/` when the first feature needs it.
+`src/domain/` and `src/storage/` now exist. Create each remaining directory under `src/` when the
+first feature needs it.
 
 | Directory     | Contents                                                           | May depend on         |
 | ------------- | ------------------------------------------------------------------ | --------------------- |

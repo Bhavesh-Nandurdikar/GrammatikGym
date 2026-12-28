@@ -6,6 +6,33 @@ jest.mock('../src/storage/database', () => ({
   initializeDatabase: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('../src/storage/preferences', () => ({
+  loadUserPreferences: jest.fn(() =>
+    Promise.resolve({
+      cefrLevel: 'A1',
+      dailyTrainingMinutes: 10,
+      focusWeights: { vocabulary: 40, grammar: 40, sentenceBuilding: 20 },
+    }),
+  ),
+  enqueuePreferenceSave: jest.fn(() => Promise.resolve()),
+  flushPreferenceWrites: jest.fn(() => Promise.resolve()),
+  getUserSafePreferencesErrorMessage: jest.fn(() => 'Preferences could not be loaded.'),
+}));
+
+jest.mock('@react-native-community/slider', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: function MockSlider(props: { accessibilityLabel?: string }) {
+      return React.createElement(View, {
+        accessibilityRole: 'adjustable',
+        accessibilityLabel: props.accessibilityLabel,
+      });
+    },
+  };
+});
+
 jest.useFakeTimers();
 
 async function renderApp() {
