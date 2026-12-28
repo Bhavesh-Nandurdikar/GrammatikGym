@@ -48,7 +48,7 @@ export function AppScreen({ title, testID, variant }: AppScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvas,
   },
   body: {
     flex: 1,
@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: typography.screenTitle.fontSize,
-    fontWeight: typography.screenTitle.fontWeight,
+    fontSize: typography.heading.fontSize,
+    fontWeight: typography.heading.fontWeight,
+    lineHeight: typography.heading.lineHeight,
   },
 });

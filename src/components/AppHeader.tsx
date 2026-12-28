@@ -21,7 +21,7 @@ export function AppHeader({ variant, onSettingsPress, onBackPress }: AppHeaderPr
           onPress={onBackPress}
           style={styles.iconButton}
         >
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+          <Ionicons name="chevron-back" size={24} color={colors.walnut} />
         </Pressable>
       ) : (
         <View style={styles.iconButton} />
@@ -36,7 +36,7 @@ export function AppHeader({ variant, onSettingsPress, onBackPress }: AppHeaderPr
           onPress={onSettingsPress}
           style={styles.iconButton}
         >
-          <Ionicons name="settings-outline" size={24} color={colors.text} />
+          <Ionicons name="settings-outline" size={24} color={colors.walnut} />
         </Pressable>
       ) : (
         <View style={styles.iconButton} />
@@ -54,13 +54,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvas,
   },
   title: {
     flex: 1,
     color: colors.text,
     fontSize: typography.appTitle.fontSize,
     fontWeight: typography.appTitle.fontWeight,
+    lineHeight: typography.appTitle.lineHeight,
     textAlign: 'center',
   },
   iconButton: {
