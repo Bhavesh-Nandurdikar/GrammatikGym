@@ -1,25 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { AppScreen } from '../components/AppScreen';
 
 export function HomeScreen() {
-  return (
-    <View style={styles.container} testID="home-screen">
-      <Text accessibilityRole="header" style={styles.title}>
-        GrammatikGym
-      </Text>
-    </View>
-  );
+  return <AppScreen title="Home" testID="home-screen" variant="tabs" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ffffff',
-  },
-  title: {
-    color: '#1f2933',
-    fontSize: 32,
-    fontWeight: '700',
-  },
-});
