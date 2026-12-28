@@ -2,8 +2,8 @@
 
 ## Stack
 
-React Native 0.88 on Expo SDK 58, TypeScript 6 in strict mode, ESLint, Prettier and Jest. Android is
-the first target platform. There is no backend.
+React Native 0.88 on Expo SDK 58, TypeScript 6 in strict mode, ESLint, Prettier and Jest. Navigation
+uses React Navigation. Android is the first target platform. There is no backend.
 
 ## Current structure
 
@@ -11,22 +11,54 @@ the first target platform. There is no backend.
 App.tsx                 root component
 index.ts                registers App with Expo
 app.json                Expo configuration
-assets/                 app icons (Expo template defaults)
+assets/                 app icons and the bundled Ionicons font
+src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
+src/components/         shared header and screen layout
+src/theme/              colours, spacing and typography
 __tests__/              tests for the root component
 docs/                   architecture and feature documents
 ```
 
-`App.tsx` only composes screens and app-wide elements. There is no navigation library.
+`App.tsx` loads the local icon font, provides safe-area context and renders the root navigator.
+Navigation configuration stays in `src/navigation/`. Screens remain placeholders and do not contain
+navigation setup.
+
+## Navigation
+
+The root navigator is a native stack:
+
+- `Main` renders the bottom tab navigator and is the initial route.
+- `Settings` is pushed above the tabs, so the tab bar is hidden while Settings is open.
+
+The tab navigator contains Home, Learn, Practice and Progress, in that order. Home is the default tab.
+Re-selecting the active tab does not push another screen. Returning from Settings pops the stack and
+restores the previously selected tab because the tab navigator stays mounted.
+
+Android system back is configured explicitly:
+
+- On Settings, the root stack pops back to the previous tab.
+- On Learn, Practice or Progress, the tab navigator `backBehavior` is `firstRoute`, so back returns to
+  Home.
+- Predictive back stays disabled in `app.json`, which React Navigation currently requires.
+
+Shared layout lives in `AppScreen` and `AppHeader`. Tab screens show the GrammatikGym header and a
+Settings button. Settings shows the same header with a Back button. Safe-area insets keep content
+clear of the status bar, notches and system navigation areas.
+
+Navigation icons use Ionicons. The `Ionicons.ttf` file is stored in `assets/fonts/` and loaded from
+the app bundle. Icon rendering does not fetch fonts from the network.
 
 ## Planned structure
 
-Create each directory under `src/` when the first feature needs it.
+Create each remaining directory under `src/` when the first feature needs it.
 
 | Directory     | Contents                                   | May depend on         |
 | ------------- | ------------------------------------------ | --------------------- |
 | `screens/`    | Screen composition                         | everything below      |
 | `components/` | Reusable presentation components           | `domain/` types       |
+| `navigation/` | Route configuration and navigators         | `screens/`            |
+| `theme/`      | Shared visual constants                    | nothing               |
 | `state/`      | Application state (Zustand, when needed)   | `domain/`, `storage/` |
 | `storage/`    | Device persistence (SQLite, when needed)   | `domain/`             |
 | `content/`    | Bundled JSON learning content and loaders  | `domain/`             |
@@ -38,7 +70,8 @@ React Native Reanimated, like SQLite and Zustand, is added only when a feature r
 
 Learning content ships inside the app and progress is stored on the device. A new feature must not
 assume a network connection. The development server used with Expo Go does need one, which is a
-property of the development workflow and not of the app.
+property of the development workflow and not of the app. Navigation, including icons and fonts, works
+offline.
 
 ## Known limitations
 
