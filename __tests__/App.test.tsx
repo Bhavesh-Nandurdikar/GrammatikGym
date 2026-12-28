@@ -2,12 +2,17 @@ import { act, render, screen, userEvent, within } from '@testing-library/react-n
 
 import App from '../App';
 
+jest.mock('../src/storage/database', () => ({
+  initializeDatabase: jest.fn(() => Promise.resolve()),
+}));
+
 jest.useFakeTimers();
 
 async function renderApp() {
   const user = userEvent.setup();
   await render(<App />);
-  await act(() => {
+  await act(async () => {
+    await Promise.resolve();
     jest.runAllTimers();
   });
   return user;

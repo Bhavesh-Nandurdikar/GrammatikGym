@@ -15,6 +15,17 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-font", "@react-native-vector-icons/ionicons", "expo-asset"]
+    "plugins": [
+      "expo-font",
+      "@react-native-vector-icons/ionicons",
+      "expo-asset",
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": false,
+          "useSQLCipher": false
+        }
+      ]
+    ]
   }
 }

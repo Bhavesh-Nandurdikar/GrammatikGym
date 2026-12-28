@@ -12,6 +12,36 @@ Rules for everyone working in this repository, including coding agents.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where code belongs.
 
+## Privacy principles
+
+- Keep user learning data on the device. Do not add accounts, analytics, telemetry, tracking,
+  advertising SDKs, backends or cloud synchronisation.
+- Do not log user learning data.
+- Request permissions and legal consent only when a specific feature requires them.
+- Store only data required by approved functionality.
+- Keep production learning operations independent of network access.
+- Review new dependencies for network, identity or telemetry behaviour.
+- Local storage is not a claim of complete legal compliance. See [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Performance and storage principles
+
+- Keep database initialization small and asynchronous. Do not block the UI thread.
+- Do not load complete datasets into memory unnecessarily.
+- Do not duplicate learning content, add unused indexes or caches, or keep persistent debug logs.
+- Do not store large binary media inside SQLite.
+- Future data-management strategies must not silently delete useful learning data.
+- Measure database size and initialization cost when storage behaviour changes.
+
+## Versioning principles
+
+- Keep application version, database schema version and learning-content version independent.
+- Distribute future vocabulary, grammar and exercise updates through normal application updates.
+- Do not reset or overwrite user learning progress when content or schema versions change.
+- Use stable content identifiers. User progress must reference those identifiers.
+- Apply content updates in a transaction.
+- Support skipped schema and content versions when an installation jumps across app releases.
+- Keep curriculum data separate from user-generated learning data.
+
 ## Design principles
 
 - Intentional minimalism is a core design principle.

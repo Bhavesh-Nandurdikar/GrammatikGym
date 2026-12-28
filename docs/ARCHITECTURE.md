@@ -14,15 +14,17 @@ app.json                Expo configuration
 assets/                 app icons and the bundled Ionicons font
 src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
-src/components/         shared header and screen layout
+src/components/         shared header, screen layout and database error state
+src/storage/            local SQLite connection, inspection and migrations
 src/theme/              application, learning and feedback colours, spacing and typography
-__tests__/              tests for the root component
-docs/                   architecture and feature documents
+__tests__/              tests for the root component, theme and storage
+docs/                   architecture, privacy and feature documents
 ```
 
-`App.tsx` loads the local icon font, provides safe-area context and renders the root navigator.
+`App.tsx` loads the local icon font, initializes the local SQLite database and renders the root
+navigator after both have settled. Font loading and database initialization start concurrently.
 Navigation configuration stays in `src/navigation/`. Screens remain placeholders and do not contain
-navigation setup.
+navigation setup or SQL.
 
 ## Navigation
 
@@ -72,6 +74,30 @@ border-width and the 48×48 touch-target minimum are also theme tokens. Enabling
 by itself prove that a layout remains readable at larger accessibility text sizes; that remains a
 manual device check.
 
+## Local database
+
+`src/storage/` owns persistence. Screens and navigation do not open SQLite. The production file is
+`grammatikgym.db` in Expo’s default private sandbox directory.
+
+Initialization opens one connection, inspects compatibility with read-only queries, and only then
+enables WAL and foreign keys. Concurrent initialization calls share one promise. The connection is
+published to the rest of the app only after every pending migration succeeds. A failed initialization
+closes the connection, clears cached state and keeps the database file. Retry can open it again. The
+app does not delete or reset the database to recover from an error.
+
+`schema_migrations` is the canonical schema history. Each migration runs in a transaction that also
+records `version`, `name` and `applied_at`. Completed migrations are not executed again. An
+unrecognised, inconsistent or newer database fails safely and is left unchanged. `PRAGMA user_version`
+is not used.
+
+F004 stores only migration metadata. It does not create grammar, vocabulary, progress or preference
+tables.
+
+Application version, database schema version and learning-content version are independent. Future
+content updates must use stable identifiers, transactional import and skipped-version upgrades, and
+must not overwrite user progress. Content tables and the import mechanism belong to F006 and later
+curriculum features.
+
 ## Planned structure
 
 Create each remaining directory under `src/` when the first feature needs it.
@@ -83,18 +109,22 @@ Create each remaining directory under `src/` when the first feature needs it.
 | `navigation/` | Route configuration and navigators                                 | `screens/`            |
 | `theme/`      | Application, learning and feedback colours, spacing and typography | nothing               |
 | `state/`      | Application state (Zustand, when needed)                           | `domain/`, `storage/` |
-| `storage/`    | Device persistence (SQLite, when needed)                           | `domain/`             |
+| `storage/`    | Device persistence (SQLite)                                        | `domain/`             |
 | `content/`    | Bundled JSON learning content and loaders                          | `domain/`             |
 | `domain/`     | Business logic and types, no React or Expo                         | nothing               |
 
-React Native Reanimated, like SQLite and Zustand, is added only when a feature requires it.
+React Native Reanimated and Zustand are added only when a feature requires them.
 
 ## Offline-first
 
 Learning content ships inside the app and progress is stored on the device. A new feature must not
 assume a network connection. The development server used with Expo Go does need one, which is a
-property of the development workflow and not of the app. Navigation, including icons and fonts, works
-offline.
+property of the development workflow and not of the app. Navigation, including icons and fonts, and
+local database initialization work offline.
+
+Privacy principles and outstanding release tasks are in [PRIVACY.md](PRIVACY.md). Local storage is
+not a claim of complete legal compliance. Operating-system backup may include the sandbox database;
+native backup configuration remains a pre-release task.
 
 ## Known limitations
 
