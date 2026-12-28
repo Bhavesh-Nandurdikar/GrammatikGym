@@ -4,9 +4,10 @@ A free, offline-first mobile app for learning and practising German grammar thro
 exercises and games. Android compatibility is a product requirement. During development, manual
 testing is done on a physical iPhone.
 
-The project now has its navigation foundation ([F002](docs/features/F002.md)): Home, Learn, Practice
-and Progress tabs, plus a Settings placeholder. There are no lessons, exercises or storage yet.
-[F001](docs/features/F001.md) remains the historical record of the technical foundation.
+The project now has its navigation foundation ([F002](docs/features/F002.md)) and design tokens
+([F003](docs/features/F003.md)): Home, Learn, Practice and Progress tabs, plus a Settings placeholder.
+There are no lessons, exercises or storage yet. [F001](docs/features/F001.md) remains the historical
+record of the technical foundation.
 
 ## Requirements
 
@@ -27,7 +28,7 @@ Physical Android testing with Expo Go is deferred until release preparation.
 ```sh
 git clone https://github.com/Bhavesh-Nandurdikar/GrammatikGym.git
 cd GrammatikGym
-git switch feature/F002   # only until F002 is merged into main
+git switch feature/F003   # only until F003 is merged into main
 npm ci
 ```
 
@@ -87,3 +88,4 @@ npx expo-doctor
 - [Development rules](AGENTS.md)
 - [F001 requirements and acceptance status](docs/features/F001.md)
 - [F002 requirements and acceptance status](docs/features/F002.md)
+- [F003 requirements and acceptance status](docs/features/F003.md)

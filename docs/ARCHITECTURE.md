@@ -15,7 +15,7 @@ assets/                 app icons and the bundled Ionicons font
 src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
 src/components/         shared header and screen layout
-src/theme/              colours, spacing and typography
+src/theme/              application, learning and feedback colours, spacing and typography
 __tests__/              tests for the root component
 docs/                   architecture and feature documents
 ```
@@ -48,22 +48,44 @@ clear of the status bar, notches and system navigation areas.
 
 Navigation icons use Ionicons. The `Ionicons.ttf` file is stored in `assets/fonts/` and loaded from
 the app bundle. Icon rendering does not fetch fonts from the network. The font is Ionicons 8.0.13,
-licensed under MIT; the notice is in `assets/fonts/Ionicons.LICENSE.txt`.
+licensed under MIT; the notice is in `assets/fonts/Ionicons.LICENSE.txt`. These icons are functional
+navigation controls. The design system does not add decorative icons.
+
+## Design system
+
+Visual constants live in `src/theme/` and depend on nothing else in `src/`.
+
+Application colours are defined once in `src/theme/colors.ts`: white canvas, warm beige, light sage,
+walnut brown, primary text, secondary text and a subtle border. Beige and sage are selective surface
+colours. The current screens stay on the white canvas. Walnut is used for primary interactive
+elements such as header actions and the active tab.
+
+Educational colours are separate in `src/theme/learningColors.ts`. Masculine, feminine, neuter and
+plural each have a background and foreground. Those tokens represent gender and number, not article
+words, and they remain provisional until the relevant learning feature is implemented. Success, error
+and warning tokens live in `src/theme/feedbackColors.ts` and are not grammatical colours. Colour is
+never the only way information is communicated.
+
+Typography tokens cover headings, body text, labels and captions, plus the existing app title and tab
+label. The app uses native system fonts and leaves system font scaling enabled. Spacing, radius,
+border-width and the 48×48 touch-target minimum are also theme tokens. Enabling font scaling does not
+by itself prove that a layout remains readable at larger accessibility text sizes; that remains a
+manual device check.
 
 ## Planned structure
 
 Create each remaining directory under `src/` when the first feature needs it.
 
-| Directory     | Contents                                   | May depend on         |
-| ------------- | ------------------------------------------ | --------------------- |
-| `screens/`    | Screen composition                         | everything below      |
-| `components/` | Reusable presentation components           | `domain/` types       |
-| `navigation/` | Route configuration and navigators         | `screens/`            |
-| `theme/`      | Shared visual constants                    | nothing               |
-| `state/`      | Application state (Zustand, when needed)   | `domain/`, `storage/` |
-| `storage/`    | Device persistence (SQLite, when needed)   | `domain/`             |
-| `content/`    | Bundled JSON learning content and loaders  | `domain/`             |
-| `domain/`     | Business logic and types, no React or Expo | nothing               |
+| Directory     | Contents                                                           | May depend on         |
+| ------------- | ------------------------------------------------------------------ | --------------------- |
+| `screens/`    | Screen composition                                                 | everything below      |
+| `components/` | Reusable presentation components                                   | `domain/` types       |
+| `navigation/` | Route configuration and navigators                                 | `screens/`            |
+| `theme/`      | Application, learning and feedback colours, spacing and typography | nothing               |
+| `state/`      | Application state (Zustand, when needed)                           | `domain/`, `storage/` |
+| `storage/`    | Device persistence (SQLite, when needed)                           | `domain/`             |
+| `content/`    | Bundled JSON learning content and loaders                          | `domain/`             |
+| `domain/`     | Business logic and types, no React or Expo                         | nothing               |
 
 React Native Reanimated, like SQLite and Zustand, is added only when a feature requires it.
 

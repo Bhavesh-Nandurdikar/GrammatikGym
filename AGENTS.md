@@ -12,6 +12,18 @@ Rules for everyone working in this repository, including coding agents.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where code belongs.
 
+## Design principles
+
+- Intentional minimalism is a core design principle.
+- Do not use decorative card numbers, unnecessary badges, emojis, symbols or icons.
+- Every visual element must serve a functional or educational purpose.
+- Avoid redundant headings, explanatory text and labels.
+- Use cards only when they meaningfully group related information.
+- Prefer whitespace and typography over excessive borders, shadows and decorations.
+- Preserve a neutral canvas so learning colours remain prominent.
+- Colour must have consistent semantic meaning.
+- Keep existing functional navigation icons. Do not add decorative icons.
+
 ## Coding standards
 
 - TypeScript in strict mode. Do not use `any` or `@ts-ignore` to silence errors.

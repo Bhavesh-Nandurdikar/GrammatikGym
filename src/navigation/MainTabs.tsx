@@ -29,14 +29,15 @@ export const MainTabs = createBottomTabNavigator({
   screenOptions: {
     headerShown: false,
     animation: 'none',
-    tabBarActiveTintColor: colors.tabActive,
-    tabBarInactiveTintColor: colors.tabInactive,
+    tabBarActiveTintColor: colors.walnut,
+    tabBarInactiveTintColor: colors.textSecondary,
     tabBarLabelStyle: {
       fontSize: typography.tabLabel.fontSize,
       fontWeight: typography.tabLabel.fontWeight,
+      lineHeight: typography.tabLabel.lineHeight,
     },
     tabBarStyle: {
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
       borderTopColor: colors.border,
     },
     tabBarItemStyle: {
