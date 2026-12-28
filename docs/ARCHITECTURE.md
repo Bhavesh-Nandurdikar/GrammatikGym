@@ -1,0 +1,78 @@
+# Architecture
+
+## Stack
+
+React Native 0.88 on Expo SDK 58, TypeScript 6 in strict mode, ESLint, Prettier and Jest. Android is
+the first target platform. There is no backend.
+
+## Current structure
+
+```text
+App.tsx                 root component
+index.ts                registers App with Expo
+app.json                Expo configuration
+assets/                 app icons (Expo template defaults)
+src/screens/            one component per screen
+__tests__/              tests for the root component
+docs/                   architecture and feature documents
+```
+
+`App.tsx` only composes screens and app-wide elements. There is no navigation library.
+
+## Planned structure
+
+Create each directory under `src/` when the first feature needs it.
+
+| Directory     | Contents                                   | May depend on         |
+| ------------- | ------------------------------------------ | --------------------- |
+| `screens/`    | Screen composition                         | everything below      |
+| `components/` | Reusable presentation components           | `domain/` types       |
+| `state/`      | Application state (Zustand, when needed)   | `domain/`, `storage/` |
+| `storage/`    | Device persistence (SQLite, when needed)   | `domain/`             |
+| `content/`    | Bundled JSON learning content and loaders  | `domain/`             |
+| `domain/`     | Business logic and types, no React or Expo | nothing               |
+
+React Native Reanimated, like SQLite and Zustand, is added only when a feature requires it.
+
+## Offline-first
+
+Learning content ships inside the app and progress is stored on the device. A new feature must not
+assume a network connection. The development server used with Expo Go does need one, which is a
+property of the development workflow and not of the app.
+
+## Known limitations
+
+### ESLint is held at version 9
+
+- ESLint 9 [reached end of life](https://eslint.org/version-support/) on 6 August 2026 and receives no
+  further fixes. npm prints a deprecation warning when installing it.
+- `eslint-config-expo` 58 bundles `eslint-plugin-react` 7.37.5 and `eslint-plugin-import` 2.32.0,
+  which do not support ESLint 10. With ESLint 10, linting crashes while loading
+  `react/display-name` ([expo/expo#46717](https://github.com/expo/expo/issues/46717)).
+- ESLint is a development tool and is not part of the app bundle.
+
+**Upgrade when:** both plugins and `eslint-config-expo` declare ESLint 10 support. Check this at each
+Expo SDK upgrade. Then upgrade `eslint`, confirm that `npm run lint` passes and remove this section.
+
+### TypeScript is held at version 6
+
+`typescript-eslint`, which the Expo lint configuration uses, supports TypeScript below 6.1. The Expo
+SDK 58 template also pins TypeScript 6.0.
+
+### Dependency audit findings
+
+As of 28 December 2026, `npm audit` reports 24 findings (20 moderate, 4 high) in transitive packages.
+`npm audit --omit=dev` reports 3 moderate findings, from `minimatch` under `expo`. The only fix npm
+offers for those is a breaking downgrade to Expo 52, so it has not been applied. Review the findings at
+each Expo SDK upgrade.
+
+### Expo Go supports one SDK version per build
+
+This project uses SDK 58 and SDK 59 is in beta. After SDK 59 is released, the Google Play version of
+Expo Go is expected to stop opening this project. Install the SDK 58 build from
+[expo.dev/go](https://expo.dev/go), or upgrade the SDK as separate work.
+
+### Release settings are not defined
+
+`app.json` has no Android application ID. Choose it before the first native or store build, because it
+cannot change after publication.
