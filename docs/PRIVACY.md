@@ -23,7 +23,8 @@ These principles are also recorded in [AGENTS.md](../AGENTS.md).
 The local database stores infrastructure and F005 preferences:
 
 - Database file: `grammatikgym.db` in the private application sandbox.
-- Contents: the `schema_migrations` history table and one `user_preferences` row.
+- Contents: the `schema_migrations` history table and one `user_preferences` row. Schema version 3
+  keeps the same preference fields and requires integer duration and weight values.
 - Preference fields: CEFR level, nullable daily training duration, and Vocabulary, Grammar and
   Sentence building weights.
 - No personal identifiers, accounts, analytics identifiers or teaching-language setting are stored.

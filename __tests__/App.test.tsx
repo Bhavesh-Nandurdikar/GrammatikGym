@@ -19,19 +19,10 @@ jest.mock('../src/storage/preferences', () => ({
   getUserSafePreferencesErrorMessage: jest.fn(() => 'Preferences could not be loaded.'),
 }));
 
-jest.mock('@react-native-community/slider', () => {
-  const React = jest.requireActual<typeof import('react')>('react');
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return {
-    __esModule: true,
-    default: function MockSlider(props: { accessibilityLabel?: string }) {
-      return React.createElement(View, {
-        accessibilityRole: 'adjustable',
-        accessibilityLabel: props.accessibilityLabel,
-      });
-    },
-  };
-});
+jest.mock('@react-native-community/slider', () => ({
+  __esModule: true,
+  default: jest.requireActual('./helpers/mockSlider').MockSlider,
+}));
 
 jest.useFakeTimers();
 

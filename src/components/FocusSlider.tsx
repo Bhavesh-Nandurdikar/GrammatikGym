@@ -41,6 +41,7 @@ export function FocusSlider({
       </View>
       <Slider
         key={`${label}-${restoreKey}`}
+        testID={`focus-slider-${label}`}
         accessibilityLabel={`${label} relative emphasis, ${percent} percent`}
         minimumValue={toNativeValue(MIN_FOCUS_WEIGHT)}
         maximumValue={toNativeValue(MAX_FOCUS_WEIGHT)}

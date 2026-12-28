@@ -50,19 +50,22 @@ describe('SQLite integration: migrations', () => {
     removeTempDirectory(directory);
   });
 
-  it('creates schema_migrations and records versions 1 and 2 on first initialization', async () => {
+  it('creates schema_migrations and records versions 1 to 3 on first initialization', async () => {
     const { session } = createSession(filePath);
 
     await session.initialize();
     const history = await readHistory(filePath);
 
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
     expect(history[0]?.version).toBe(1);
     expect(history[0]?.name).toBe('001_create_schema_migrations');
     expect(history[0]?.applied_at).toEqual(expect.any(String));
     expect(history[1]?.version).toBe(2);
     expect(history[1]?.name).toBe('002_create_user_preferences');
     expect(history[1]?.applied_at).toEqual(expect.any(String));
+    expect(history[2]?.version).toBe(3);
+    expect(history[2]?.name).toBe('003_enforce_integer_preference_weights');
+    expect(history[2]?.applied_at).toEqual(expect.any(String));
 
     await session.close();
   });
@@ -88,13 +91,13 @@ describe('SQLite integration: migrations', () => {
     await session.close();
 
     const history = await readHistory(filePath);
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
   });
 
   it('applies later migrations in order and preserves existing rows', async () => {
-    const versionThree: Migration = {
-      version: 3,
-      name: '003_test_preserved_items',
+    const versionFour: Migration = {
+      version: 4,
+      name: '004_test_preserved_items',
       async up(database) {
         await database.execAsync(
           'CREATE TABLE preserved_items (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
@@ -105,19 +108,19 @@ describe('SQLite integration: migrations', () => {
         ]);
       },
     };
-    const versionFour: Migration = {
-      version: 4,
-      name: '004_test_add_note',
+    const versionFive: Migration = {
+      version: 5,
+      name: '005_test_add_note',
       async up(database) {
         await database.execAsync('ALTER TABLE preserved_items ADD COLUMN note TEXT');
       },
     };
 
-    const first = createSession(filePath, [...productionMigrations, versionThree]);
+    const first = createSession(filePath, [...productionMigrations, versionFour]);
     await first.session.initialize();
     await first.session.close();
 
-    const second = createSession(filePath, [...productionMigrations, versionThree, versionFour]);
+    const second = createSession(filePath, [...productionMigrations, versionFour, versionFive]);
     await second.session.initialize();
     const rows = await withRawDatabase(filePath, (database) =>
       database.getAllAsync<{ id: number; label: string; note: string | null }>(
@@ -127,7 +130,7 @@ describe('SQLite integration: migrations', () => {
     const history = await readHistory(filePath);
     await second.session.close();
 
-    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5]);
     expect(rows).toEqual([{ id: 1, label: 'keep-me', note: null }]);
   });
 
@@ -155,15 +158,16 @@ describe('SQLite integration: migrations', () => {
     const history = await readHistory(filePath);
     await retry.session.close();
 
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
     expect(history[0]?.version).toBe(1);
     expect(history[1]?.version).toBe(2);
+    expect(history[2]?.version).toBe(3);
   });
 
   it('rolls back a later failing migration without recording it', async () => {
     const failingLater: Migration = {
-      version: 3,
-      name: '003_test_fail',
+      version: 4,
+      name: '004_test_fail',
       async up(database) {
         await database.execAsync(
           'CREATE TABLE later_items (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
@@ -182,7 +186,7 @@ describe('SQLite integration: migrations', () => {
     const snapshot = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
     const history = await readHistory(filePath);
 
-    expect(history.map((row) => row.version)).toEqual([1, 2]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3]);
     expect(snapshot.tables.later_items).toBeUndefined();
   });
 
@@ -244,7 +248,11 @@ describe('SQLite integration: migrations', () => {
         );
         await database.runAsync(
           'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
-          [3, '003_future', '2026-01-03T00:00:00.000Z'],
+          [3, '003_enforce_integer_preference_weights', '2026-01-03T00:00:00.000Z'],
+        );
+        await database.runAsync(
+          'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+          [4, '004_future', '2026-01-04T00:00:00.000Z'],
         );
       },
     },
@@ -285,7 +293,7 @@ describe('SQLite integration: migrations', () => {
     expect(session.getDatabase()).toBeDefined();
 
     const history = await readHistory(filePath);
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
     await session.close();
   });
 
@@ -327,7 +335,7 @@ describe('SQLite integration: migrations', () => {
 
     await session.initialize();
     const history = await readHistory(filePath);
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
     expect(attempts).toBe(2);
     await session.close();
   });
@@ -354,7 +362,7 @@ describe('SQLite integration: migrations', () => {
       database.getAllAsync<{ id: number; value: string }>('SELECT id, value FROM leftover'),
     );
     expect(leftover).toEqual([{ id: 1, value: 'keep' }]);
-    expect(original).toHaveLength(2);
+    expect(original).toHaveLength(3);
   });
 
   it('keeps the initial desktop SQLite footprint under 1 MB while open and after close', async () => {

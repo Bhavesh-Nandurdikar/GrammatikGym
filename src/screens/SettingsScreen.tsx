@@ -1,4 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -40,21 +40,33 @@ export function SettingsScreen() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [restoreKey, setRestoreKey] = useState(0);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [allowLeave, setAllowLeave] = useState(false);
   const preferencesRef = useRef<UserPreferences | null>(null);
   const savedRef = useRef<UserPreferences | null>(null);
-  const allowLeaveRef = useRef(false);
+  const saveGenerationRef = useRef(0);
+  const pendingActionRef = useRef<Parameters<typeof navigation.dispatch>[0] | null>(null);
+  const leaveRequestedRef = useRef(false);
+  const handlingLeaveRef = useRef(false);
+
+  const markUnsaved = useCallback((next: UserPreferences) => {
+    const saved = savedRef.current;
+    setHasUnsavedChanges(!saved || !preferencesEqual(saved, next));
+  }, []);
 
   const applyLoadedPreferences = useCallback((preferences: UserPreferences) => {
     preferencesRef.current = preferences;
     savedRef.current = preferences;
     setRestoreKey((key) => key + 1);
     setSaveError(null);
+    setHasUnsavedChanges(false);
     setLoadState({ status: 'ready', preferences });
   }, []);
 
   const applyLoadFailure = useCallback((error: unknown) => {
     preferencesRef.current = null;
     savedRef.current = null;
+    setHasUnsavedChanges(false);
     setLoadState({
       status: 'failed',
       message: getUserSafePreferencesErrorMessage(error),
@@ -91,17 +103,49 @@ export function SettingsScreen() {
     };
   }, [applyLoadFailure, applyLoadedPreferences]);
 
-  const persist = useCallback(async (preferences: UserPreferences) => {
-    preferencesRef.current = preferences;
-    try {
-      await enqueuePreferenceSave(preferences);
-      savedRef.current = preferences;
-      setSaveError(null);
-    } catch (error) {
-      setSaveError(getUserSafePreferencesErrorMessage(error));
-      throw error;
+  const persist = useCallback(
+    async (preferences: UserPreferences) => {
+      const generation = ++saveGenerationRef.current;
+      preferencesRef.current = preferences;
+      markUnsaved(preferences);
+
+      try {
+        await enqueuePreferenceSave(preferences);
+        if (generation !== saveGenerationRef.current) {
+          return;
+        }
+        savedRef.current = preferences;
+        const latest = preferencesRef.current;
+        setHasUnsavedChanges(!latest || !preferencesEqual(latest, preferences));
+        setSaveError(null);
+      } catch (error) {
+        if (generation === saveGenerationRef.current) {
+          setSaveError(getUserSafePreferencesErrorMessage(error));
+          setHasUnsavedChanges(true);
+        }
+        throw error;
+      }
+    },
+    [markUnsaved],
+  );
+
+  const persistCurrent = useCallback(async () => {
+    for (;;) {
+      const current = preferencesRef.current;
+      if (!current) {
+        await flushPreferenceWrites();
+        return;
+      }
+
+      await persist(current);
+      await flushPreferenceWrites();
+
+      const latest = preferencesRef.current;
+      if (!latest || preferencesEqual(latest, current)) {
+        return;
+      }
     }
-  }, []);
+  }, [persist]);
 
   const updatePreferences = useCallback(
     (updater: (current: UserPreferences) => UserPreferences, persistNow: boolean) => {
@@ -113,46 +157,58 @@ export function SettingsScreen() {
       const next = updater(current);
       preferencesRef.current = next;
       setLoadState({ status: 'ready', preferences: next });
+      markUnsaved(next);
       if (persistNow) {
         void persist(next).catch(() => undefined);
       }
     },
-    [persist],
+    [markUnsaved, persist],
   );
 
+  const discardUnsavedChanges = useCallback(() => {
+    const saved = savedRef.current;
+    if (!saved) {
+      return;
+    }
+
+    preferencesRef.current = saved;
+    setLoadState({ status: 'ready', preferences: saved });
+    setRestoreKey((key) => key + 1);
+    setSaveError(null);
+    setHasUnsavedChanges(false);
+  }, []);
+
+  const preventRemove =
+    !allowLeave && loadState.status === 'ready' && (hasUnsavedChanges || saveError !== null);
+
+  usePreventRemove(preventRemove, ({ data }) => {
+    if (handlingLeaveRef.current) {
+      return;
+    }
+
+    pendingActionRef.current = data.action;
+    leaveRequestedRef.current = true;
+    handlingLeaveRef.current = true;
+
+    void persistCurrent()
+      .then(() => {
+        setAllowLeave(true);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        handlingLeaveRef.current = false;
+      });
+  });
+
   useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', (event) => {
-      if (allowLeaveRef.current) {
-        return;
-      }
+    if (!allowLeave || !pendingActionRef.current) {
+      return;
+    }
 
-      const current = preferencesRef.current;
-      const saved = savedRef.current;
-      if (!current || (saved && preferencesEqual(saved, current))) {
-        event.preventDefault();
-        void flushPreferenceWrites()
-          .then(() => {
-            allowLeaveRef.current = true;
-            navigation.dispatch(event.data.action);
-          })
-          .catch((error: unknown) => {
-            setSaveError(getUserSafePreferencesErrorMessage(error));
-          });
-        return;
-      }
-
-      event.preventDefault();
-      void persist(current)
-        .then(() => flushPreferenceWrites())
-        .then(() => {
-          allowLeaveRef.current = true;
-          navigation.dispatch(event.data.action);
-        })
-        .catch(() => undefined);
-    });
-
-    return unsubscribe;
-  }, [navigation, persist]);
+    const action = pendingActionRef.current;
+    pendingActionRef.current = null;
+    navigation.dispatch(action);
+  }, [allowLeave, navigation]);
 
   if (loadState.status !== 'ready') {
     return (
@@ -247,8 +303,10 @@ export function SettingsScreen() {
               const next = { ...current, focusWeights: nextWeights };
               preferencesRef.current = next;
               setLoadState({ status: 'ready', preferences: next });
+              markUnsaved(next);
               if (nextWeights === current.focusWeights) {
                 setRestoreKey((restore) => restore + 1);
+                return;
               }
               void persist(next).catch(() => undefined);
             }}
@@ -280,7 +338,40 @@ export function SettingsScreen() {
         ))}
       </View>
 
-      {saveError ? <Text style={styles.body}>{saveError}</Text> : null}
+      {saveError ? (
+        <View style={styles.section}>
+          <Text style={styles.body}>{saveError}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retry"
+            onPress={() => {
+              void persistCurrent()
+                .then(() => {
+                  if (leaveRequestedRef.current) {
+                    setAllowLeave(true);
+                  }
+                })
+                .catch(() => undefined);
+            }}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonLabel}>Retry</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Discard unsaved changes"
+            onPress={() => {
+              discardUnsavedChanges();
+              if (leaveRequestedRef.current) {
+                setAllowLeave(true);
+              }
+            }}
+            style={styles.secondaryButton}
+          >
+            <Text style={styles.secondaryButtonLabel}>Discard unsaved changes</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </AppScreen>
   );
 }

@@ -69,7 +69,7 @@ describe('SQLite integration: preferences', () => {
     expect(rows[0]?.id).toBe(1);
   });
 
-  it('migrates a version 1 database to version 2 without changing the original history', async () => {
+  it('migrates a version 1 database to version 3 without changing the original history', async () => {
     const first = createSession(filePath, [createSchemaMigrations]);
     await first.initialize();
     const originalHistory = await readHistory(filePath);
@@ -84,9 +84,10 @@ describe('SQLite integration: preferences', () => {
     const preferences = await readPreferences(second.getDatabase());
     await second.close();
 
-    expect(history).toHaveLength(2);
+    expect(history).toHaveLength(3);
     expect(history[0]).toEqual(originalHistory[0]);
     expect(history[1]?.name).toBe('002_create_user_preferences');
+    expect(history[2]?.name).toBe('003_enforce_integer_preference_weights');
     expect(preferences).toEqual(DEFAULT_PREFERENCES);
   });
 
@@ -108,7 +109,7 @@ describe('SQLite integration: preferences', () => {
     await second.close();
 
     expect(restored).toEqual(updated);
-    expect(history.map((row) => row.version)).toEqual([1, 2]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3]);
   });
 
   it('rejects invalid writes and leaves the stored row unchanged', async () => {
@@ -203,6 +204,129 @@ describe('SQLite integration: preferences', () => {
 
     expect(await store.load()).toEqual(third);
     await session.close();
+  });
+
+  it('rejects non-integer preference weights at the SQLite boundary', async () => {
+    const session = createSession(filePath);
+    await session.initialize();
+    await session.close();
+
+    await expect(
+      withRawDatabase(filePath, async (database) => {
+        await database.runAsync(
+          `UPDATE user_preferences
+           SET vocabulary_weight = ?
+           WHERE id = ?`,
+          [40.5, 1],
+        );
+      }),
+    ).rejects.toThrow();
+
+    const storedTypes = await withRawDatabase(filePath, (database) =>
+      database.getFirstAsync<{
+        vocabulary_weight: number;
+        vocabulary_type: string;
+      }>(
+        `SELECT vocabulary_weight, typeof(vocabulary_weight) AS vocabulary_type
+         FROM user_preferences WHERE id = ?`,
+        [1],
+      ),
+    );
+    expect(storedTypes).toEqual({ vocabulary_weight: 40, vocabulary_type: 'integer' });
+
+    const reopened = createSession(filePath);
+    await reopened.initialize();
+    expect(await readPreferences(reopened.getDatabase())).toEqual(DEFAULT_PREFERENCES);
+    await reopened.close();
+  });
+
+  it('upgrades a version 2 database to integer constraints without changing saved preferences', async () => {
+    const first = createSession(filePath, [createSchemaMigrations]);
+    await first.initialize();
+    await first.close();
+
+    await withRawDatabase(filePath, async (database) => {
+      await database.execAsync(`
+        CREATE TABLE user_preferences (
+          id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+          cefr_level TEXT NOT NULL CHECK (cefr_level IN ('A1', 'A2', 'B1', 'B2')),
+          daily_training_minutes INTEGER CHECK (
+            daily_training_minutes IS NULL
+            OR daily_training_minutes IN (10, 20, 30, 60)
+          ),
+          vocabulary_weight INTEGER NOT NULL CHECK (
+            vocabulary_weight >= 0 AND vocabulary_weight <= 100
+          ),
+          grammar_weight INTEGER NOT NULL CHECK (
+            grammar_weight >= 0 AND grammar_weight <= 100
+          ),
+          sentence_building_weight INTEGER NOT NULL CHECK (
+            sentence_building_weight >= 0 AND sentence_building_weight <= 100
+          ),
+          CHECK (vocabulary_weight + grammar_weight + sentence_building_weight > 0)
+        )
+      `);
+      await database.runAsync(
+        `INSERT INTO user_preferences (
+          id, cefr_level, daily_training_minutes, vocabulary_weight, grammar_weight, sentence_building_weight
+        ) VALUES (?, ?, ?, ?, ?, ?)`,
+        [1, 'A1', 30, 25, 25, 50],
+      );
+      await database.runAsync(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+        [2, '002_create_user_preferences', '2026-01-02T00:00:00.000Z'],
+      );
+    });
+
+    const historyBefore = await readHistory(filePath);
+    const upgraded = createSession(filePath);
+    await upgraded.initialize();
+    const restored = await readPreferences(upgraded.getDatabase());
+    const historyAfter = await readHistory(filePath);
+    await upgraded.close();
+
+    expect(historyAfter[0]).toEqual(historyBefore[0]);
+    expect(historyAfter[1]).toEqual(historyBefore[1]);
+    expect(historyAfter[2]?.name).toBe('003_enforce_integer_preference_weights');
+    expect(restored).toEqual({
+      cefrLevel: 'A1',
+      dailyTrainingMinutes: 30,
+      focusWeights: { vocabulary: 25, grammar: 25, sentenceBuilding: 50 },
+    });
+
+    const storedTypes = await withRawDatabase(filePath, (database) =>
+      database.getFirstAsync<{
+        vocabulary_type: string;
+        grammar_type: string;
+        sentence_type: string;
+        duration_type: string;
+      }>(
+        `SELECT
+           typeof(vocabulary_weight) AS vocabulary_type,
+           typeof(grammar_weight) AS grammar_type,
+           typeof(sentence_building_weight) AS sentence_type,
+           typeof(daily_training_minutes) AS duration_type
+         FROM user_preferences WHERE id = ?`,
+        [1],
+      ),
+    );
+    expect(storedTypes).toEqual({
+      vocabulary_type: 'integer',
+      grammar_type: 'integer',
+      sentence_type: 'integer',
+      duration_type: 'integer',
+    });
+
+    await expect(
+      withRawDatabase(filePath, async (database) => {
+        await database.runAsync(
+          `UPDATE user_preferences
+           SET grammar_weight = ?
+           WHERE id = ?`,
+          [25.5, 1],
+        );
+      }),
+    ).rejects.toThrow();
   });
 
   it('resets stored weights to the balanced defaults', async () => {
