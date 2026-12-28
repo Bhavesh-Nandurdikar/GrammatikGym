@@ -47,7 +47,8 @@ Settings button. Settings shows the same header with a Back button. Safe-area in
 clear of the status bar, notches and system navigation areas.
 
 Navigation icons use Ionicons. The `Ionicons.ttf` file is stored in `assets/fonts/` and loaded from
-the app bundle. Icon rendering does not fetch fonts from the network.
+the app bundle. Icon rendering does not fetch fonts from the network. The font is Ionicons 8.0.13,
+licensed under MIT; the notice is in `assets/fonts/Ionicons.LICENSE.txt`.
 
 ## Planned structure
 

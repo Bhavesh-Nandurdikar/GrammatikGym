@@ -4,5 +4,5 @@ export const colors = {
   textMuted: '#6b7280',
   border: '#e5e7eb',
   tabActive: '#1f2933',
-  tabInactive: '#9ca3af',
+  tabInactive: '#6b7280',
 } as const;
