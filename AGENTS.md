@@ -37,8 +37,17 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where code belongs.
 - Run `npm run check` before every commit.
 - Never commit credentials, keys or `.env` files.
 
+## Testing strategy
+
+- During development, manual testing uses a physical iPhone with Expo Go.
+- Android compatibility remains a product requirement.
+- Physical Android testing is deferred until release preparation. Record it as deferred, not passed.
+- Keep the automated Android bundle check. It does not replace device testing.
+
 ## Acceptance
 
 - Automated checks and manual device testing are separate results. Report them separately.
 - A passing test or a successful bundle does not show that a screen works on a device.
-- Mark a manual criterion as passed only after the project owner has verified it on a physical device.
+- Mark a manual criterion as passed only after the project owner has verified it on the platform named
+  in the testing strategy.
+- Do not mark physical Android testing as passed while it is deferred.
