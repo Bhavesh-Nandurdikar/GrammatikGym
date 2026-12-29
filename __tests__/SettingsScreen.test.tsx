@@ -14,6 +14,7 @@ import {
   enqueuePreferenceSave,
   flushPreferenceWrites,
   loadUserPreferences,
+  waitForPreferenceWrites,
 } from '../src/storage/preferences';
 
 jest.mock('../src/storage/database', () => ({
@@ -24,6 +25,7 @@ jest.mock('../src/storage/preferences', () => ({
   loadUserPreferences: jest.fn(),
   enqueuePreferenceSave: jest.fn(() => Promise.resolve()),
   flushPreferenceWrites: jest.fn(() => Promise.resolve()),
+  waitForPreferenceWrites: jest.fn(() => Promise.resolve()),
   getUserSafePreferencesErrorMessage: jest.fn((error: unknown) =>
     error instanceof Error ? error.message : 'Preferences could not be loaded.',
   ),
@@ -37,6 +39,7 @@ jest.mock('@react-native-community/slider', () => ({
 const mockedLoad = jest.mocked(loadUserPreferences);
 const mockedSave = jest.mocked(enqueuePreferenceSave);
 const mockedFlush = jest.mocked(flushPreferenceWrites);
+const mockedWait = jest.mocked(waitForPreferenceWrites);
 
 jest.useFakeTimers();
 
@@ -78,9 +81,11 @@ describe('Settings preferences', () => {
     mockedLoad.mockReset();
     mockedSave.mockReset();
     mockedFlush.mockReset();
+    mockedWait.mockReset();
     mockedLoad.mockResolvedValue(DEFAULT_PREFERENCES);
     mockedSave.mockResolvedValue();
     mockedFlush.mockResolvedValue();
+    mockedWait.mockResolvedValue();
   });
 
   it('shows the current learning level, duration and rebalanced focus percentages', async () => {
@@ -370,5 +375,89 @@ describe('Settings preferences', () => {
     );
     expect(within(screen.getByTestId('home-screen')).getByText('Home')).toBeVisible();
     expect(screen.queryByTestId('settings-screen')).toBeNull();
+  });
+
+  it('discards back to the latest successful save after a later save fails', async () => {
+    let finishSuccessfulSave: (() => void) | undefined;
+    mockedSave
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishSuccessfulSave = resolve;
+          }),
+      )
+      .mockRejectedValueOnce(new Error('Preferences could not be saved.'));
+    const user = await openSettings();
+
+    await user.press(screen.getByRole('radio', { name: '20 minutes' }));
+    await user.press(screen.getByRole('radio', { name: '30 minutes' }));
+    await act(async () => {
+      finishSuccessfulSave?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Preferences could not be saved.')).toBeVisible();
+    expect(screen.getByRole('radio', { name: '30 minutes' })).toBeSelected();
+
+    await user.press(screen.getByRole('button', { name: 'Discard unsaved changes' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('radio', { name: '20 minutes' })).toBeSelected();
+    expect(screen.queryByRole('radio', { name: '10 minutes' })).not.toBeSelected();
+    expect(screen.queryByText('Preferences could not be saved.')).toBeNull();
+  });
+
+  it('waits for pending writes when leaving and reopening after returning to the original value', async () => {
+    const pendingSaves: (() => void)[] = [];
+    mockedSave.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          pendingSaves.push(resolve);
+        }),
+    );
+    const user = await openSettings();
+
+    await user.press(screen.getByRole('radio', { name: '20 minutes' }));
+    await user.press(screen.getByRole('radio', { name: '10 minutes' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await user.press(screen.getByRole('button', { name: 'Back' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('settings-screen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-screen')).toBeNull();
+
+    await act(async () => {
+      while (pendingSaves.length > 0) {
+        pendingSaves.shift()?.();
+        await Promise.resolve();
+      }
+      jest.runAllTimers();
+    });
+
+    expect(within(screen.getByTestId('home-screen')).getByText('Home')).toBeVisible();
+    expect(mockedSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dailyTrainingMinutes: 10 }),
+    );
+
+    mockedLoad.mockClear();
+    mockedWait.mockClear();
+    await user.press(screen.getByRole('button', { name: 'Settings' }));
+    await act(async () => {
+      await Promise.resolve();
+      jest.runAllTimers();
+    });
+
+    expect(mockedWait).toHaveBeenCalled();
+    expect(mockedLoad).toHaveBeenCalled();
+    expect(await screen.findByText('A1')).toBeVisible();
+    expect(screen.getByRole('radio', { name: '10 minutes' })).toBeSelected();
   });
 });

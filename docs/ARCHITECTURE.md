@@ -100,8 +100,9 @@ progress tables.
 Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
 immediately. Focus sliders update the preview while moving and persist when sliding completes. Writes
 are serialised so rapid changes keep their order. Leaving Settings uses `usePreventRemove` and saves
-the latest local values first. A failed save offers Retry and Discard unsaved changes so the user is
-not trapped on Settings.
+the latest local values first. Pending writes are waited for before Settings loads again. A failed
+save offers Retry and Discard unsaved changes so the user is not trapped on Settings. Discard
+restores the latest successfully persisted values.
 
 Application version, database schema version and learning-content version are independent. Future
 content updates must use stable identifiers, transactional import and skipped-version upgrades, and

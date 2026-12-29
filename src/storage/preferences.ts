@@ -28,6 +28,7 @@ export type PreferenceStore = {
   load: () => Promise<UserPreferences>;
   save: (preferences: UserPreferences) => Promise<void>;
   flush: () => Promise<void>;
+  wait: () => Promise<void>;
 };
 
 const SELECT_PREFERENCES = `
@@ -142,6 +143,9 @@ export function createPreferenceStore(getClient: () => DatabaseClient): Preferen
     flush() {
       return queue.then(() => lastSave);
     },
+    wait() {
+      return queue;
+    },
   };
 }
 
@@ -162,6 +166,10 @@ export function enqueuePreferenceSave(preferences: UserPreferences): Promise<voi
 
 export function flushPreferenceWrites(): Promise<void> {
   return getDefaultStore().flush();
+}
+
+export function waitForPreferenceWrites(): Promise<void> {
+  return getDefaultStore().wait();
 }
 
 export function getUserSafePreferencesErrorMessage(error: unknown): string {

@@ -16,6 +16,7 @@ jest.mock('../src/storage/preferences', () => ({
   ),
   enqueuePreferenceSave: jest.fn(() => Promise.resolve()),
   flushPreferenceWrites: jest.fn(() => Promise.resolve()),
+  waitForPreferenceWrites: jest.fn(() => Promise.resolve()),
   getUserSafePreferencesErrorMessage: jest.fn(() => 'Preferences could not be loaded.'),
 }));
 

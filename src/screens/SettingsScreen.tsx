@@ -23,6 +23,7 @@ import {
   flushPreferenceWrites,
   getUserSafePreferencesErrorMessage,
   loadUserPreferences,
+  waitForPreferenceWrites,
 } from '../storage/preferences';
 import { colors } from '../theme/colors';
 import { spacing, touchTarget } from '../theme/spacing';
@@ -41,9 +42,11 @@ export function SettingsScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [restoreKey, setRestoreKey] = useState(0);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [pendingSaves, setPendingSaves] = useState(0);
   const [allowLeave, setAllowLeave] = useState(false);
   const preferencesRef = useRef<UserPreferences | null>(null);
   const savedRef = useRef<UserPreferences | null>(null);
+  const pendingSavesRef = useRef(0);
   const saveGenerationRef = useRef(0);
   const pendingActionRef = useRef<Parameters<typeof navigation.dispatch>[0] | null>(null);
   const leaveRequestedRef = useRef(false);
@@ -77,6 +80,7 @@ export function SettingsScreen() {
     setLoadState({ status: 'loading' });
     setSaveError(null);
     try {
+      await waitForPreferenceWrites();
       applyLoadedPreferences(await loadUserPreferences());
     } catch (error) {
       applyLoadFailure(error);
@@ -86,7 +90,9 @@ export function SettingsScreen() {
   useEffect(() => {
     let cancelled = false;
 
-    loadUserPreferences()
+    waitForPreferenceWrites()
+      .catch(() => undefined)
+      .then(() => loadUserPreferences())
       .then((preferences) => {
         if (!cancelled) {
           applyLoadedPreferences(preferences);
@@ -108,13 +114,15 @@ export function SettingsScreen() {
       const generation = ++saveGenerationRef.current;
       preferencesRef.current = preferences;
       markUnsaved(preferences);
+      pendingSavesRef.current += 1;
+      setPendingSaves(pendingSavesRef.current);
 
       try {
         await enqueuePreferenceSave(preferences);
+        savedRef.current = preferences;
         if (generation !== saveGenerationRef.current) {
           return;
         }
-        savedRef.current = preferences;
         const latest = preferencesRef.current;
         setHasUnsavedChanges(!latest || !preferencesEqual(latest, preferences));
         setSaveError(null);
@@ -124,6 +132,9 @@ export function SettingsScreen() {
           setHasUnsavedChanges(true);
         }
         throw error;
+      } finally {
+        pendingSavesRef.current -= 1;
+        setPendingSaves(pendingSavesRef.current);
       }
     },
     [markUnsaved],
@@ -179,7 +190,9 @@ export function SettingsScreen() {
   }, []);
 
   const preventRemove =
-    !allowLeave && loadState.status === 'ready' && (hasUnsavedChanges || saveError !== null);
+    !allowLeave &&
+    loadState.status === 'ready' &&
+    (hasUnsavedChanges || pendingSaves > 0 || saveError !== null);
 
   usePreventRemove(preventRemove, ({ data }) => {
     if (handlingLeaveRef.current) {
