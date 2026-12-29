@@ -18,6 +18,7 @@ const RootStack = createNativeStackNavigator({
       options: {
         // Keep Settings on the root stack so Android system back pops to the previous tab.
         gestureEnabled: true,
+        headerBackButtonMenuEnabled: false,
       },
     },
   },

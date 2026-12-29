@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '../theme/colors';
@@ -11,9 +12,10 @@ type AppScreenProps = {
   title: string;
   testID: string;
   variant: 'tabs' | 'settings';
+  children?: ReactNode;
 };
 
-export function AppScreen({ title, testID, variant }: AppScreenProps) {
+export function AppScreen({ title, testID, variant, children }: AppScreenProps) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
@@ -38,9 +40,20 @@ export function AppScreen({ title, testID, variant }: AppScreenProps) {
           navigation.goBack();
         }}
       />
-      <View style={styles.body} testID={testID}>
-        <Text style={styles.title}>{title}</Text>
-      </View>
+      {children ? (
+        <ScrollView
+          testID={testID}
+          contentContainerStyle={styles.settingsContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>{title}</Text>
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={styles.body} testID={testID}>
+          <Text style={styles.title}>{title}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -55,6 +68,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+  },
+  settingsContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
   },
   title: {
     color: colors.text,

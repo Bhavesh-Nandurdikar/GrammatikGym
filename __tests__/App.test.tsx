@@ -6,6 +6,25 @@ jest.mock('../src/storage/database', () => ({
   initializeDatabase: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('../src/storage/preferences', () => ({
+  loadUserPreferences: jest.fn(() =>
+    Promise.resolve({
+      cefrLevel: 'A1',
+      dailyTrainingMinutes: 10,
+      focusWeights: { vocabulary: 40, grammar: 40, sentenceBuilding: 20 },
+    }),
+  ),
+  enqueuePreferenceSave: jest.fn(() => Promise.resolve()),
+  flushPreferenceWrites: jest.fn(() => Promise.resolve()),
+  waitForPreferenceWrites: jest.fn(() => Promise.resolve()),
+  getUserSafePreferencesErrorMessage: jest.fn(() => 'Preferences could not be loaded.'),
+}));
+
+jest.mock('@react-native-community/slider', () => ({
+  __esModule: true,
+  default: jest.requireActual('./helpers/mockSlider').MockSlider,
+}));
+
 jest.useFakeTimers();
 
 async function renderApp() {
