@@ -1,5 +1,6 @@
 import {
   assertValidPreferences,
+  normalizeUserPreferences,
   parsePreferenceRow,
   preferencesEqual,
   type PreferenceRow,
@@ -86,7 +87,7 @@ export async function writePreferences(
 ): Promise<void> {
   let valid: UserPreferences;
   try {
-    valid = assertValidPreferences(preferences);
+    valid = normalizeUserPreferences(assertValidPreferences(preferences));
   } catch {
     throw new PreferencesError('invalid');
   }

@@ -11,11 +11,11 @@ import {
   applyFocusWeightChange,
   formatDurationLabel,
   formatFocusLabel,
+  normalizeUserPreferences,
   preferencesEqual,
   toFocusPercentages,
   toMinuteAllocation,
   type DailyTrainingDuration,
-  type FocusKey,
   type UserPreferences,
 } from '../domain/preferences';
 import {
@@ -57,7 +57,8 @@ export function SettingsScreen() {
     setHasUnsavedChanges(!saved || !preferencesEqual(saved, next));
   }, []);
 
-  const applyLoadedPreferences = useCallback((preferences: UserPreferences) => {
+  const applyLoadedPreferences = useCallback((loaded: UserPreferences) => {
+    const preferences = normalizeUserPreferences(loaded);
     preferencesRef.current = preferences;
     savedRef.current = preferences;
     setRestoreKey((key) => key + 1);
@@ -247,7 +248,7 @@ export function SettingsScreen() {
 
   const preferences = loadState.preferences;
   const percentages = toFocusPercentages(preferences.focusWeights);
-  const minutes = toMinuteAllocation(preferences.dailyTrainingMinutes, preferences.focusWeights);
+  const minutes = toMinuteAllocation(preferences.dailyTrainingMinutes, percentages);
 
   return (
     <AppScreen title="Settings" testID="settings-screen" variant="settings">
@@ -289,19 +290,22 @@ export function SettingsScreen() {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Learning focus</Text>
-        <Text style={styles.body}>Relative emphasis. Percentages rebalance automatically.</Text>
+        <Text style={styles.body}>Percentages always total 100%.</Text>
         {FOCUS_KEYS.map((key) => (
           <FocusSlider
             key={key}
             label={formatFocusLabel(key)}
             percent={percentages[key]}
-            value={preferences.focusWeights[key]}
+            minutes={minutes ? minutes[key] : null}
             restoreKey={restoreKey}
             onValueChange={(value) => {
               updatePreferences((current) => {
                 const nextWeights = applyFocusWeightChange(current.focusWeights, key, value);
-                if (nextWeights === current.focusWeights) {
-                  setRestoreKey((restore) => restore + 1);
+                if (
+                  nextWeights.vocabulary === current.focusWeights.vocabulary &&
+                  nextWeights.grammar === current.focusWeights.grammar &&
+                  nextWeights.sentenceBuilding === current.focusWeights.sentenceBuilding
+                ) {
                   return current;
                 }
                 return { ...current, focusWeights: nextWeights };
@@ -317,10 +321,6 @@ export function SettingsScreen() {
               preferencesRef.current = next;
               setLoadState({ status: 'ready', preferences: next });
               markUnsaved(next);
-              if (nextWeights === current.focusWeights) {
-                setRestoreKey((restore) => restore + 1);
-                return;
-              }
               void persist(next).catch(() => undefined);
             }}
           />
@@ -339,16 +339,6 @@ export function SettingsScreen() {
         >
           <Text style={styles.secondaryButtonLabel}>Reset to balanced</Text>
         </Pressable>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Training plan preview</Text>
-        {FOCUS_KEYS.map((key: FocusKey) => (
-          <Text key={key} style={styles.body}>
-            {formatFocusLabel(key)}: {percentages[key]}%
-            {minutes ? ` · approximately ${minutes[key]} minutes` : ''}
-          </Text>
-        ))}
       </View>
 
       {saveError ? (

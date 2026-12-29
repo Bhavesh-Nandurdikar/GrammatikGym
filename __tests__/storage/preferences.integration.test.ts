@@ -161,6 +161,32 @@ describe('SQLite integration: preferences', () => {
     expect(await readPreferenceRows(filePath)).toEqual(before);
   });
 
+  it('normalises stored relative weights on read without resetting the saved row', async () => {
+    const session = createSession(filePath);
+    await session.initialize();
+    await session.close();
+
+    await withRawDatabase(filePath, async (database) => {
+      await database.runAsync(
+        `UPDATE user_preferences
+         SET vocabulary_weight = ?, grammar_weight = ?, sentence_building_weight = ?
+         WHERE id = ?`,
+        [60, 40, 20, 1],
+      );
+    });
+
+    const before = await readPreferenceRows(filePath);
+    const reopened = createSession(filePath);
+    await reopened.initialize();
+    expect(await readPreferences(reopened.getDatabase())).toEqual({
+      ...DEFAULT_PREFERENCES,
+      focusWeights: { vocabulary: 50, grammar: 33, sentenceBuilding: 17 },
+    });
+    await reopened.close();
+
+    expect(await readPreferenceRows(filePath)).toEqual(before);
+  });
+
   it('does not recreate a missing preference row with defaults', async () => {
     const session = createSession(filePath);
     await session.initialize();

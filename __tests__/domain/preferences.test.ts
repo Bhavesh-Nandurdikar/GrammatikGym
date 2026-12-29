@@ -41,9 +41,43 @@ describe('preference validation', () => {
     );
   });
 
-  it('does not apply a weight change that would make every weight zero', () => {
-    const current = { vocabulary: 10, grammar: 0, sentenceBuilding: 0 };
-    expect(applyFocusWeightChange(current, 'vocabulary', 0)).toEqual(current);
+  it('redistributes remaining percentages and keeps the total at 100', () => {
+    expect(applyFocusWeightChange(DEFAULT_FOCUS_WEIGHTS, 'vocabulary', 60)).toEqual({
+      vocabulary: 60,
+      grammar: 27,
+      sentenceBuilding: 13,
+    });
+    expect(applyFocusWeightChange(DEFAULT_FOCUS_WEIGHTS, 'vocabulary', 0)).toEqual({
+      vocabulary: 0,
+      grammar: 67,
+      sentenceBuilding: 33,
+    });
+    expect(applyFocusWeightChange(DEFAULT_FOCUS_WEIGHTS, 'vocabulary', 100)).toEqual({
+      vocabulary: 100,
+      grammar: 0,
+      sentenceBuilding: 0,
+    });
+  });
+
+  it('splits the remaining percentage equally when the other areas were both zero', () => {
+    expect(
+      applyFocusWeightChange(
+        { vocabulary: 100, grammar: 0, sentenceBuilding: 0 },
+        'vocabulary',
+        80,
+      ),
+    ).toEqual({
+      vocabulary: 80,
+      grammar: 10,
+      sentenceBuilding: 10,
+    });
+    expect(
+      applyFocusWeightChange({ vocabulary: 100, grammar: 0, sentenceBuilding: 0 }, 'vocabulary', 0),
+    ).toEqual({
+      vocabulary: 0,
+      grammar: 50,
+      sentenceBuilding: 50,
+    });
   });
 
   it('parses a valid stored row and rejects an invalid stored row', () => {
@@ -59,6 +93,19 @@ describe('preference validation', () => {
       cefrLevel: 'A1',
       dailyTrainingMinutes: null,
       focusWeights: { vocabulary: 0, grammar: 70, sentenceBuilding: 30 },
+    });
+    expect(
+      parsePreferenceRow({
+        cefr_level: 'A1',
+        daily_training_minutes: 10,
+        vocabulary_weight: 60,
+        grammar_weight: 40,
+        sentence_building_weight: 20,
+      }),
+    ).toEqual({
+      cefrLevel: 'A1',
+      dailyTrainingMinutes: 10,
+      focusWeights: { vocabulary: 50, grammar: 33, sentenceBuilding: 17 },
     });
 
     expect(() =>

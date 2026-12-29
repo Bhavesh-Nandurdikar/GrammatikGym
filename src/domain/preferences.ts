@@ -110,7 +110,7 @@ export function parsePreferenceRow(row: PreferenceRow): UserPreferences {
     },
   };
 
-  return assertValidPreferences(preferences);
+  return normalizeUserPreferences(assertValidPreferences(preferences));
 }
 
 export function preferencesEqual(left: UserPreferences, right: UserPreferences): boolean {
@@ -123,6 +123,17 @@ export function preferencesEqual(left: UserPreferences, right: UserPreferences):
   );
 }
 
+export function normalizeFocusWeights(weights: LearningFocusWeights): LearningFocusWeights {
+  return toFocusPercentages(weights);
+}
+
+export function normalizeUserPreferences(preferences: UserPreferences): UserPreferences {
+  return {
+    ...preferences,
+    focusWeights: normalizeFocusWeights(preferences.focusWeights),
+  };
+}
+
 export function applyFocusWeightChange(
   current: LearningFocusWeights,
   key: FocusKey,
@@ -130,11 +141,36 @@ export function applyFocusWeightChange(
 ): LearningFocusWeights {
   const rounded = Math.round(nextValue);
   if (!isFocusWeight(rounded)) {
-    return current;
+    return normalizeFocusWeights(current);
   }
 
-  const next = { ...current, [key]: rounded };
-  return areValidFocusWeights(next) ? next : current;
+  const percentages = normalizeFocusWeights(current);
+  if (percentages[key] === rounded) {
+    return percentages;
+  }
+
+  const remaining = 100 - rounded;
+  const otherWeights: LearningFocusWeights = {
+    vocabulary: key === 'vocabulary' ? 0 : percentages.vocabulary,
+    grammar: key === 'grammar' ? 0 : percentages.grammar,
+    sentenceBuilding: key === 'sentenceBuilding' ? 0 : percentages.sentenceBuilding,
+  };
+  const otherTotal = focusWeightTotal(otherWeights);
+  const allocationWeights =
+    otherTotal > 0
+      ? otherWeights
+      : {
+          vocabulary: key === 'vocabulary' ? 0 : 1,
+          grammar: key === 'grammar' ? 0 : 1,
+          sentenceBuilding: key === 'sentenceBuilding' ? 0 : 1,
+        };
+  const allocated = allocateByWeights(remaining, allocationWeights);
+
+  return {
+    vocabulary: key === 'vocabulary' ? rounded : allocated.vocabulary,
+    grammar: key === 'grammar' ? rounded : allocated.grammar,
+    sentenceBuilding: key === 'sentenceBuilding' ? rounded : allocated.sentenceBuilding,
+  };
 }
 
 export function allocateByWeights(
@@ -197,4 +233,8 @@ export function formatFocusLabel(key: FocusKey): string {
 
 export function formatDurationLabel(duration: DailyTrainingDuration): string {
   return duration === null ? 'No target' : `${duration} minutes`;
+}
+
+export function formatFocusSummary(percent: number, minutes: number | null): string {
+  return minutes === null ? `${percent}%` : `${percent}% · ~${minutes} min`;
 }

@@ -76,6 +76,12 @@ async function completeFocus(label: string, weight: number) {
   });
 }
 
+function expectSliderPercent(label: string, percent: number) {
+  expect(screen.getByTestId(`focus-slider-${label}`)).toHaveProp('accessibilityValue', {
+    now: percent + 1,
+  });
+}
+
 describe('Settings preferences', () => {
   beforeEach(() => {
     mockedLoad.mockReset();
@@ -95,17 +101,17 @@ describe('Settings preferences', () => {
     expect(within(settings).getByText('Settings')).toBeVisible();
     expect(within(settings).getByText('A1')).toBeVisible();
     expect(within(settings).getByRole('radio', { name: '10 minutes' })).toBeSelected();
-    expect(
-      within(settings).getByText('Relative emphasis. Percentages rebalance automatically.'),
-    ).toBeVisible();
-    expect(within(settings).getByText('Vocabulary: 40% · approximately 4 minutes')).toBeVisible();
-    expect(within(settings).getByText('Grammar: 40% · approximately 4 minutes')).toBeVisible();
-    expect(
-      within(settings).getByText('Sentence building: 20% · approximately 2 minutes'),
-    ).toBeVisible();
+    expect(within(settings).getByText('Percentages always total 100%.')).toBeVisible();
+    expect(within(settings).queryByText('Training plan preview')).toBeNull();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('40% · ~4 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('40% · ~4 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('20% · ~2 min');
+    expectSliderPercent('Vocabulary', 40);
+    expectSliderPercent('Grammar', 40);
+    expectSliderPercent('Sentence building', 20);
   });
 
-  it('updates the preview when the daily duration changes', async () => {
+  it('updates the minute estimates when the daily duration changes', async () => {
     const user = await openSettings();
 
     await user.press(screen.getByRole('radio', { name: '20 minutes' }));
@@ -113,9 +119,9 @@ describe('Settings preferences', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText('Vocabulary: 40% · approximately 8 minutes')).toBeVisible();
-    expect(screen.getByText('Grammar: 40% · approximately 8 minutes')).toBeVisible();
-    expect(screen.getByText('Sentence building: 20% · approximately 4 minutes')).toBeVisible();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('40% · ~8 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('40% · ~8 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('20% · ~4 min');
     expect(mockedSave).toHaveBeenCalledWith(expect.objectContaining({ dailyTrainingMinutes: 20 }));
   });
 
@@ -127,10 +133,10 @@ describe('Settings preferences', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText('Vocabulary: 40%')).toBeVisible();
-    expect(screen.getByText('Grammar: 40%')).toBeVisible();
-    expect(screen.getByText('Sentence building: 20%')).toBeVisible();
-    expect(screen.queryByText(/approximately/)).toBeNull();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('40%');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('40%');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('20%');
+    expect(screen.queryByText(/~/)).toBeNull();
   });
 
   it('rebalances percentages while a slider moves and saves only when sliding completes', async () => {
@@ -138,14 +144,19 @@ describe('Settings preferences', () => {
 
     await slideFocus('Vocabulary', 60);
 
-    expect(screen.getByText('Vocabulary: 50% · approximately 5 minutes')).toBeVisible();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('60% · ~6 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('27% · ~3 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('13% · ~1 min');
+    expectSliderPercent('Vocabulary', 60);
+    expectSliderPercent('Grammar', 27);
+    expectSliderPercent('Sentence building', 13);
     expect(mockedSave).not.toHaveBeenCalled();
 
     await completeFocus('Vocabulary', 60);
 
     expect(mockedSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        focusWeights: { vocabulary: 60, grammar: 40, sentenceBuilding: 20 },
+        focusWeights: { vocabulary: 60, grammar: 27, sentenceBuilding: 13 },
       }),
     );
   });
@@ -156,31 +167,62 @@ describe('Settings preferences', () => {
     await slideFocus('Vocabulary', 0);
     await completeFocus('Vocabulary', 0);
 
-    expect(screen.getByText('Vocabulary: 0% · approximately 0 minutes')).toBeVisible();
-    expect(screen.getByText('Grammar: 67% · approximately 7 minutes')).toBeVisible();
-    expect(screen.getByText('Sentence building: 33% · approximately 3 minutes')).toBeVisible();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('0% · ~0 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('67% · ~7 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('33% · ~3 min');
+    expectSliderPercent('Vocabulary', 0);
+    expectSliderPercent('Grammar', 67);
+    expectSliderPercent('Sentence building', 33);
     expect(mockedSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        focusWeights: { vocabulary: 0, grammar: 40, sentenceBuilding: 20 },
+        focusWeights: { vocabulary: 0, grammar: 67, sentenceBuilding: 33 },
       }),
     );
   });
 
-  it('prevents an all-zero focus configuration', async () => {
+  it('places a 100% slider at the end and splits equally if that value decreases', async () => {
     mockedLoad.mockResolvedValue({
       ...DEFAULT_PREFERENCES,
       focusWeights: { vocabulary: 10, grammar: 0, sentenceBuilding: 0 },
     });
     await openSettings();
 
-    await slideFocus('Vocabulary', 0);
-    await completeFocus('Vocabulary', 0);
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('100% · ~10 min');
+    expectSliderPercent('Vocabulary', 100);
+    expectSliderPercent('Grammar', 0);
+    expectSliderPercent('Sentence building', 0);
 
-    expect(screen.getByText('Vocabulary: 100% · approximately 10 minutes')).toBeVisible();
+    await slideFocus('Vocabulary', 80);
+    await completeFocus('Vocabulary', 80);
+
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('80% · ~8 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('10% · ~1 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('10% · ~1 min');
+    expectSliderPercent('Vocabulary', 80);
+    expect(mockedSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        focusWeights: { vocabulary: 80, grammar: 10, sentenceBuilding: 10 },
+      }),
+    );
+  });
+
+  it('normalises previously stored relative weights without resetting them', async () => {
+    mockedLoad.mockResolvedValue({
+      ...DEFAULT_PREFERENCES,
+      focusWeights: { vocabulary: 60, grammar: 40, sentenceBuilding: 20 },
+    });
+    await openSettings();
+
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('50% · ~5 min');
+    expect(screen.getByTestId('focus-summary-Grammar')).toHaveTextContent('33% · ~3 min');
+    expect(screen.getByTestId('focus-summary-Sentence building')).toHaveTextContent('17% · ~2 min');
+    expectSliderPercent('Vocabulary', 50);
+    expectSliderPercent('Grammar', 33);
+    expectSliderPercent('Sentence building', 17);
     expect(mockedSave).not.toHaveBeenCalled();
   });
 
-  it('restores balanced weights and preview values', async () => {
+  it('restores balanced percentages and minute estimates', async () => {
     mockedLoad.mockResolvedValue({
       ...DEFAULT_PREFERENCES,
       dailyTrainingMinutes: 20,
@@ -188,14 +230,17 @@ describe('Settings preferences', () => {
     });
     const user = await openSettings();
 
-    expect(screen.getByText('Vocabulary: 10% · approximately 2 minutes')).toBeVisible();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('10% · ~2 min');
 
     await user.press(screen.getByRole('button', { name: 'Reset to balanced' }));
     await act(async () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText('Vocabulary: 40% · approximately 8 minutes')).toBeVisible();
+    expect(screen.getByTestId('focus-summary-Vocabulary')).toHaveTextContent('40% · ~8 min');
+    expectSliderPercent('Vocabulary', 40);
+    expectSliderPercent('Grammar', 40);
+    expectSliderPercent('Sentence building', 20);
     expect(mockedSave).toHaveBeenCalledWith(
       expect.objectContaining({
         focusWeights: { vocabulary: 40, grammar: 40, sentenceBuilding: 20 },
@@ -335,7 +380,7 @@ describe('Settings preferences', () => {
     expect(within(screen.getByTestId('home-screen')).getByText('Home')).toBeVisible();
     expect(mockedSave).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        focusWeights: { vocabulary: 40, grammar: 10, sentenceBuilding: 20 },
+        focusWeights: { vocabulary: 60, grammar: 10, sentenceBuilding: 30 },
       }),
     );
   });

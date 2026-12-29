@@ -92,13 +92,15 @@ unrecognised, inconsistent or newer database fails safely and is left unchanged.
 is not used.
 
 Schema version 2 adds a singleton `user_preferences` row for CEFR level, nullable daily training
-duration and the three learning-focus weights. Schema version 3 rebuilds that table so duration and
-focus weights must be SQLite integers. Preference reads and writes use parameterised SQL. Invalid or
+duration and the three learning-focus weights, stored as percentages that total 100 after
+normalisation. Schema version 3 rebuilds that table so duration and focus weights must be SQLite
+integers. Preference reads and writes use parameterised SQL. Invalid or
 missing preference data is not replaced with defaults. F005 does not create grammar, vocabulary or
 progress tables.
 
 Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
-immediately. Focus sliders update the preview while moving and persist when sliding completes. Writes
+immediately. Focus sliders show training percentages that total 100 and persist when sliding
+completes. Existing stored weights are normalised to those percentages on read. Writes
 are serialised so rapid changes keep their order. Leaving Settings uses `usePreventRemove` and saves
 the latest local values first. Pending writes are waited for before Settings loads again. A failed
 save offers Retry and Discard unsaved changes so the user is not trapped on Settings. Discard
