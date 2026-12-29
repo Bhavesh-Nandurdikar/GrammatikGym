@@ -16,9 +16,10 @@ src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
 src/components/         shared header, screen layout, sliders and database error state
 src/domain/             preference types, validation and training-plan allocation
-src/storage/            local SQLite connection, inspection, migrations and preferences
+src/content/            bundled learning-content catalogue, loader and validation
+src/storage/            local SQLite connection, inspection, migrations, content import and preferences
 src/theme/              application, learning and feedback colours, spacing and typography
-__tests__/              tests for the root component, theme, storage and preferences
+__tests__/              tests for the root component, theme, content, storage and preferences
 docs/                   architecture, privacy and feature documents
 ```
 
@@ -80,11 +81,12 @@ manual device check.
 `src/storage/` owns persistence. Screens and navigation do not open SQLite. The production file is
 `grammatikgym.db` in Expo’s default private sandbox directory.
 
-Initialization opens one connection, inspects compatibility with read-only queries, and only then
-enables WAL and foreign keys. Concurrent initialization calls share one promise. The connection is
-published to the rest of the app only after every pending migration succeeds. A failed initialization
-closes the connection, clears cached state and keeps the database file. Retry can open it again. The
-app does not delete or reset the database to recover from an error.
+Initialization opens one connection, inspects schema and installed content with read-only queries,
+and only then enables WAL and foreign keys. Concurrent initialization calls share one promise. The
+connection is published to the rest of the app only after every pending migration and any required
+content import succeed. A failed initialization closes the connection, clears cached state and keeps
+the database file. Retry can open it again. The app does not delete or reset the database to recover
+from an error.
 
 `schema_migrations` is the canonical schema history. Each migration runs in a transaction that also
 records `version`, `name` and `applied_at`. Completed migrations are not executed again. An
@@ -95,8 +97,22 @@ Schema version 2 adds a singleton `user_preferences` row for CEFR level, nullabl
 duration and the three learning-focus weights, stored as percentages that total 100 after
 normalisation. Schema version 3 rebuilds that table so duration and focus weights must be SQLite
 integers. Preference reads and writes use parameterised SQL. Invalid or
-missing preference data is not replaced with defaults. F005 does not create grammar, vocabulary or
-progress tables.
+missing preference data is not replaced with defaults.
+
+Schema version 4 adds empty `content_state` and `content_items` tables. It does not seed curriculum
+rows. `content_items` is the permanent identity registry for learning content: stable identifiers,
+area, catalogue title, active or retired status, and the content version that last changed the
+record. Later typed curriculum tables must reference these identifiers and store only type-specific
+fields. They must not copy identity, area or status, and they must not introduce a second curriculum
+store.
+
+Learning-content version 1 is imported from `src/content/catalog.json` after schema migrations and
+before the connection is published. Import is transactional and skipped when the installed content
+version already matches the bundled version. Unchanged-version startup does not load the catalogue.
+A content upgrade applies the current snapshot, including skipped versions. Corrections keep the
+same identifier. Retirement marks a record retired and does not delete it. Unsupported newer content
+is rejected before WAL or migrations when the content tables already exist. Curriculum rows without
+content state fail safely and are not silently reimported.
 
 Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
 immediately. Focus sliders show training percentages that total 100 and persist when sliding
@@ -106,15 +122,15 @@ the latest local values first. Pending writes are waited for before Settings loa
 save offers Retry and Discard unsaved changes so the user is not trapped on Settings. Discard
 restores the latest successfully persisted values.
 
-Application version, database schema version and learning-content version are independent. Future
-content updates must use stable identifiers, transactional import and skipped-version upgrades, and
-must not overwrite user progress. Content tables and the import mechanism belong to F006 and later
-curriculum features.
+Application version, database schema version and learning-content version are independent. Content
+updates use stable identifiers, transactional import and skipped-version upgrades, and must not
+overwrite user preferences or later progress. Every bundled content change requires a content-version
+increment.
 
 ## Planned structure
 
-`src/domain/` and `src/storage/` now exist. Create each remaining directory under `src/` when the
-first feature needs it.
+`src/domain/`, `src/storage/` and `src/content/` now exist. Create each remaining directory under
+`src/` when the first feature needs it.
 
 | Directory     | Contents                                                           | May depend on         |
 | ------------- | ------------------------------------------------------------------ | --------------------- |

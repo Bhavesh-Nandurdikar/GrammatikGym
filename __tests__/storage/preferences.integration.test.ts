@@ -69,7 +69,7 @@ describe('SQLite integration: preferences', () => {
     expect(rows[0]?.id).toBe(1);
   });
 
-  it('migrates a version 1 database to version 3 without changing the original history', async () => {
+  it('migrates a version 1 database to version 4 without changing the original history', async () => {
     const first = createSession(filePath, [createSchemaMigrations]);
     await first.initialize();
     const originalHistory = await readHistory(filePath);
@@ -84,10 +84,11 @@ describe('SQLite integration: preferences', () => {
     const preferences = await readPreferences(second.getDatabase());
     await second.close();
 
-    expect(history).toHaveLength(3);
+    expect(history).toHaveLength(4);
     expect(history[0]).toEqual(originalHistory[0]);
     expect(history[1]?.name).toBe('002_create_user_preferences');
     expect(history[2]?.name).toBe('003_enforce_integer_preference_weights');
+    expect(history[3]?.name).toBe('004_create_content_import_infrastructure');
     expect(preferences).toEqual(DEFAULT_PREFERENCES);
   });
 
@@ -109,7 +110,7 @@ describe('SQLite integration: preferences', () => {
     await second.close();
 
     expect(restored).toEqual(updated);
-    expect(history.map((row) => row.version)).toEqual([1, 2, 3]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4]);
   });
 
   it('rejects invalid writes and leaves the stored row unchanged', async () => {

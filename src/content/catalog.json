@@ -1,0 +1,42 @@
+{
+  "contentVersion": 1,
+  "minSchemaVersion": 4,
+  "items": [
+    {
+      "id": "vocab.der-tisch",
+      "area": "vocabulary",
+      "title": "der Tisch",
+      "status": "active"
+    },
+    {
+      "id": "vocab.die-lampe",
+      "area": "vocabulary",
+      "title": "die Lampe",
+      "status": "active"
+    },
+    {
+      "id": "grammar.definite-articles",
+      "area": "grammar",
+      "title": "Definite articles",
+      "status": "active"
+    },
+    {
+      "id": "grammar.verb-second",
+      "area": "grammar",
+      "title": "Verb-second word order",
+      "status": "active"
+    },
+    {
+      "id": "sentence.simple-statement",
+      "area": "sentence_building",
+      "title": "Simple statement",
+      "status": "active"
+    },
+    {
+      "id": "sentence.yes-no-question",
+      "area": "sentence_building",
+      "title": "Yes/no question",
+      "status": "active"
+    }
+  ]
+}

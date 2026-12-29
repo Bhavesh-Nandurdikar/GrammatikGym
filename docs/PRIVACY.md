@@ -20,23 +20,27 @@ These principles are also recorded in [AGENTS.md](../AGENTS.md).
 
 ## Current data storage
 
-The local database stores infrastructure and F005 preferences:
+The local database stores infrastructure, F005 preferences and the F006 learning-content registry:
 
 - Database file: `grammatikgym.db` in the private application sandbox.
-- Contents: the `schema_migrations` history table and one `user_preferences` row. Schema version 3
-  keeps the same preference fields and requires integer duration and weight values.
+- Contents: the `schema_migrations` history table, one `user_preferences` row, one `content_state`
+  row and the imported `content_items` registry. Schema version 3 keeps the same preference fields
+  and requires integer duration and weight values. Schema version 4 adds the content tables.
 - Preference fields: CEFR level, nullable daily training duration, and Vocabulary, Grammar and
   Sentence building weights.
+- Content fields: stable curriculum identifiers, learning area, catalogue title, active or retired
+  status, revision content version, installed content version and import timestamp.
 - No personal identifiers, accounts, analytics identifiers or teaching-language setting are stored.
 
-Preference values stay on the device. GrammatikGym does not transmit them, log them or request a
-storage permission for this sandbox file.
+Preference values and imported curriculum stay on the device. GrammatikGym does not transmit them,
+log catalogue titles or request a storage permission for this sandbox file. Learning content is
+bundled in the application and imported offline. There is no remote content endpoint.
 
 The database is opened with `expo-sqlite`. That library does not send database contents to a server.
 
-Development builds may log the current schema version and the `applied_at` timestamp of the latest
-migration. Those values are infrastructure metadata, not learning records. Production builds do not
-emit that log.
+Development builds may log the current schema version, the `applied_at` timestamp of the latest
+migration, the installed content version and the content `imported_at` timestamp. Those values are
+infrastructure metadata, not learning records. Production builds do not emit that log.
 
 ## Operating-system backup
 
@@ -69,7 +73,7 @@ No ORM, backend client, crash reporter or advertising SDK was added.
 
 ## Outstanding pre-release tasks
 
-These items are not completed by F005:
+These items are not completed by F006:
 
 - GDPR privacy notice, lawful basis and data-subject rights.
 - German privacy legislation review, including any applicable BDSG or TDDDG duties.

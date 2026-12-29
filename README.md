@@ -5,10 +5,12 @@ exercises and games. Android compatibility is a product requirement. During deve
 testing is done on a physical iPhone.
 
 The project now has its navigation foundation ([F002](docs/features/F002.md)), design tokens
-([F003](docs/features/F003.md)), local SQLite storage ([F004](docs/features/F004.md)) and user
-preferences ([F005](docs/features/F005.md)): Home, Learn, Practice and Progress tabs, plus Settings
-for learning level, daily training duration and learning focus. There are no lessons or exercises
-yet. [F001](docs/features/F001.md) remains the historical record of the technical foundation.
+([F003](docs/features/F003.md)), local SQLite storage ([F004](docs/features/F004.md)), user
+preferences ([F005](docs/features/F005.md)) and versioned offline learning-content import
+([F006](docs/features/F006.md)): Home, Learn, Practice and Progress tabs, plus Settings for learning
+level, daily training duration and learning focus. The app imports a small bundled content catalogue
+on first launch and after content-version updates. There are no lessons or exercises yet.
+[F001](docs/features/F001.md) remains the historical record of the technical foundation.
 
 ## Requirements
 
@@ -29,7 +31,7 @@ Physical Android testing with Expo Go is deferred until release preparation.
 ```sh
 git clone https://github.com/Bhavesh-Nandurdikar/GrammatikGym.git
 cd GrammatikGym
-git switch feature/F005   # only until F005 is merged into main
+git switch feature/F006   # only until F006 is merged into main
 npm ci
 ```
 
@@ -52,7 +54,8 @@ This is the development testing path.
 You should see the **GrammatikGym** header, the **Home** placeholder, and bottom tabs for Home, Learn,
 Practice and Progress. The Settings icon is in the header. Settings shows the current learning level
 and lets you change daily training duration and learning focus. The app opens a local SQLite database
-on launch. If that initialization fails, a Retry screen appears instead of navigation.
+on launch and imports bundled learning content when the installed content version is behind. If that
+initialization fails, a Retry screen appears instead of navigation.
 
 If the phone cannot connect, try `npx expo start --tunnel`.
 
@@ -95,3 +98,4 @@ npx expo-doctor
 - [F003 requirements and acceptance status](docs/features/F003.md)
 - [F004 requirements and acceptance status](docs/features/F004.md)
 - [F005 requirements and acceptance status](docs/features/F005.md)
+- [F006 requirements and acceptance status](docs/features/F006.md)
