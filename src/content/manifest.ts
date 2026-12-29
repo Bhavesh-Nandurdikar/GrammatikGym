@@ -1,6 +1,6 @@
 import type { CefrLevel } from '../domain/preferences';
 
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 // Minimum schema required by the current bundled content release.
 export const MIN_SCHEMA_VERSION = 5;
 

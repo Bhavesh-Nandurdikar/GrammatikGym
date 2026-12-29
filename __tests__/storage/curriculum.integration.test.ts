@@ -8,10 +8,12 @@ import { productionMigrations } from '../../src/storage/migrations';
 import { readPreferences, writePreferences } from '../../src/storage/preferences';
 import type { DatabaseClient } from '../../src/storage/types';
 import {
+  CONTENT_VERSION_THREE_CORRECTIONS,
   CURRICULUM_ITEMS,
   VERSION_ONE_ITEMS,
   changeItem,
   changeSkill,
+  contentVersionTwoCatalog,
   createCatalog,
 } from '../helpers/contentCatalogs';
 import { measureDatabaseFiles, snapshotDatabase } from '../helpers/databaseSnapshot';
@@ -120,7 +122,7 @@ describe('SQLite integration: grammar curriculum', () => {
   });
 
   describe('bundled curriculum', () => {
-    it('installs content version 2 on a fresh database with valid references', async () => {
+    it('installs content version 3 on a fresh database with valid references', async () => {
       const session = createSession(filePath);
       await session.initialize();
       const groups = await readCurriculum(session.getDatabase(), 'A1');
@@ -129,7 +131,7 @@ describe('SQLite integration: grammar curriculum', () => {
       await session.close();
       const { tables } = await snapshot(filePath);
 
-      expect(tables.content_state).toMatchObject([{ content_version: 2 }]);
+      expect(tables.content_state).toMatchObject([{ content_version: 3 }]);
       expect(tables.content_items).toHaveLength(91);
       expect(tables.grammar_groups).toHaveLength(12);
       expect(tables.grammar_skills).toHaveLength(75);
@@ -181,15 +183,86 @@ describe('SQLite integration: grammar curriculum', () => {
         version: 5,
         name: '005_create_grammar_curriculum',
       });
-      expect(after.tables.content_state).toMatchObject([{ content_version: 2 }]);
+      expect(after.tables.content_state).toMatchObject([{ content_version: 3 }]);
       expect(after.tables.content_items).toHaveLength(91);
       for (const item of VERSION_ONE_ITEMS) {
         expect(after.tables.content_items).toContainEqual({
           ...item,
-          revised_in_content_version: item.area === 'grammar' ? 2 : 1,
+          revised_in_content_version: item.area === 'grammar' ? 3 : 1,
         });
       }
-      expect(revisions['grammar.noun-gender']).toBe(2);
+      expect(revisions['grammar.noun-gender']).toBe(3);
+    });
+
+    it('upgrades content version 2 to 3 and revises only the corrected skills', async () => {
+      await install(filePath, contentVersionTwoCatalog());
+      const before = await snapshot(filePath);
+      const originalRevisions = await readRevisions(filePath);
+
+      await install(filePath);
+      const after = await snapshot(filePath);
+      const revisions = await readRevisions(filePath);
+      const bundled = loadBundledCatalog(productionMigrations.length);
+
+      expect(before.tables.content_state).toMatchObject([{ content_version: 2 }]);
+      expect(after.tables.content_state).toMatchObject([{ content_version: 3 }]);
+      expect(after.tables.user_preferences).toEqual(before.tables.user_preferences);
+      expect(after.tables.schema_migrations).toEqual(before.tables.schema_migrations);
+      expect(after.tables.content_items).toHaveLength(91);
+      expect(
+        (
+          after.tables.content_items as {
+            id: string;
+            area: string;
+            title: string;
+            status: string;
+          }[]
+        ).map(({ id, area, title, status }) => ({ id, area, title, status })),
+      ).toEqual(
+        (
+          before.tables.content_items as {
+            id: string;
+            area: string;
+            title: string;
+            status: string;
+          }[]
+        ).map(({ id, area, title, status }) => ({ id, area, title, status })),
+      );
+      expect(after.tables.grammar_groups).toEqual(before.tables.grammar_groups);
+      expect(after.tables.grammar_skill_prerequisites).toEqual(
+        before.tables.grammar_skill_prerequisites,
+      );
+
+      const revised = Object.keys(revisions).filter(
+        (id) => revisions[id] !== originalRevisions[id],
+      );
+      expect(revised.sort()).toEqual([...CONTENT_VERSION_THREE_CORRECTIONS].sort());
+      expect(revised.every((id) => revisions[id] === 3)).toBe(true);
+
+      const beforeSkills = before.tables.grammar_skills as {
+        id: string;
+        group_id: string;
+        cefr_level: string;
+        position: number;
+        objective: string;
+      }[];
+      const afterSkills = after.tables.grammar_skills as typeof beforeSkills;
+      expect(afterSkills).toHaveLength(beforeSkills.length);
+      for (const skill of afterSkills) {
+        const previous = beforeSkills.find((row) => row.id === skill.id);
+        const incoming = bundled.items.find((item) => item.id === skill.id)?.grammarSkill;
+        expect(previous).toMatchObject({
+          group_id: skill.group_id,
+          cefr_level: skill.cefr_level,
+          position: skill.position,
+        });
+        expect(skill.objective).toBe(incoming?.objective);
+        if (CONTENT_VERSION_THREE_CORRECTIONS.includes(skill.id)) {
+          expect(skill.objective).not.toBe(previous?.objective);
+        } else {
+          expect(skill.objective).toBe(previous?.objective);
+        }
+      }
     });
 
     it('starts unchanged content without loading the catalogue or changing the database', async () => {
@@ -349,7 +422,7 @@ describe('SQLite integration: grammar curriculum', () => {
       ],
       ['a grammar table is missing', 'DROP TABLE grammar_skill_prerequisites'],
       ['a grammar table is malformed', 'ALTER TABLE grammar_groups ADD COLUMN note TEXT'],
-    ])('rejects content version 2 when %s', async (_name, statement) => {
+    ])('rejects the installed curriculum when %s', async (_name, statement) => {
       await install(filePath);
       await withRawDatabase(filePath, (database) => database.execAsync(statement));
       await expectRejectedUnchanged();

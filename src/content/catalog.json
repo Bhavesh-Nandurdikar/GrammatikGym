@@ -1,5 +1,5 @@
 {
-  "contentVersion": 2,
+  "contentVersion": 3,
   "minSchemaVersion": 5,
   "items": [
     {
@@ -23,7 +23,7 @@
         "level": "A1",
         "group": "grammar-group.nouns-and-articles",
         "position": 130,
-        "objective": "Use der, die and das with singular nouns.",
+        "objective": "Use the nominative forms der, die and das with singular nouns.",
         "prerequisites": ["grammar.noun-gender"]
       }
     },
@@ -36,7 +36,7 @@
         "level": "A1",
         "group": "grammar-group.sentence-structure",
         "position": 50,
-        "objective": "Keep the conjugated verb in second position, even when a time or place comes first.",
+        "objective": "Keep the conjugated verb in second position in main-clause statements, even when a time or place comes first.",
         "prerequisites": ["grammar.regular-verb-endings"]
       }
     },
@@ -195,7 +195,7 @@
         "level": "A1",
         "group": "grammar-group.pronouns-and-subjects",
         "position": 30,
-        "objective": "Choose between du, ihr and Sie for the person you are speaking to.",
+        "objective": "Choose singular informal du, plural informal ihr or formal Sie for the people you are speaking to.",
         "prerequisites": ["grammar.subject-pronouns"]
       }
     },
@@ -312,7 +312,7 @@
         "level": "A1",
         "group": "grammar-group.nouns-and-articles",
         "position": 140,
-        "objective": "Use ein and eine to introduce a person or thing.",
+        "objective": "Use the nominative forms ein and eine to introduce a person or thing.",
         "prerequisites": ["grammar.definite-articles"]
       }
     },
@@ -377,7 +377,7 @@
         "level": "A1",
         "group": "grammar-group.nouns-and-articles",
         "position": 190,
-        "objective": "Leave out the article with professions, nationalities, materials and indefinite plurals.",
+        "objective": "Leave out the article in specific contexts, such as professions, nationalities, materials and indefinite plurals.",
         "prerequisites": ["grammar.indefinite-articles", "grammar.noun-plurals"]
       }
     },
@@ -624,7 +624,7 @@
         "level": "A1",
         "group": "grammar-group.sentence-structure",
         "position": 380,
-        "objective": "Place the conjugated verb second and the other verb part at the end.",
+        "objective": "In main-clause statements, place the conjugated verb second and the other verb part at the end.",
         "prerequisites": ["grammar.verb-second"]
       }
     },
@@ -637,7 +637,7 @@
         "level": "A1",
         "group": "grammar-group.special-verbs",
         "position": 390,
-        "objective": "Move the prefix of verbs such as aufstehen to the end of the sentence.",
+        "objective": "In main-clause statements, conjugate separable verbs and move the prefix to the end.",
         "prerequisites": ["grammar.sentence-bracket"]
       }
     },

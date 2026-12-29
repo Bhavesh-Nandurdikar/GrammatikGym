@@ -1,4 +1,11 @@
-import type { ContentCatalog, ContentItem, GrammarSkillDetails } from '../../src/content/manifest';
+import { loadBundledCatalog } from '../../src/content/load';
+import {
+  GRAMMAR_DETAILS_CONTENT_VERSION,
+  MIN_SCHEMA_VERSION,
+  type ContentCatalog,
+  type ContentItem,
+  type GrammarSkillDetails,
+} from '../../src/content/manifest';
 
 export const VERSION_ONE_ITEMS: ContentItem[] = [
   {
@@ -38,6 +45,40 @@ export const VERSION_ONE_ITEMS: ContentItem[] = [
     status: 'active',
   },
 ];
+
+// The content version 2 objectives that content version 3 corrects. Everything else was unchanged.
+const CONTENT_VERSION_2_OBJECTIVES: Record<string, string> = {
+  'grammar.definite-articles': 'Use der, die and das with singular nouns.',
+  'grammar.verb-second':
+    'Keep the conjugated verb in second position, even when a time or place comes first.',
+  'grammar.formal-and-informal-you':
+    'Choose between du, ihr and Sie for the person you are speaking to.',
+  'grammar.indefinite-articles': 'Use ein and eine to introduce a person or thing.',
+  'grammar.zero-article':
+    'Leave out the article with professions, nationalities, materials and indefinite plurals.',
+  'grammar.sentence-bracket':
+    'Place the conjugated verb second and the other verb part at the end.',
+  'grammar.separable-verbs':
+    'Move the prefix of verbs such as aufstehen to the end of the sentence.',
+};
+
+// Reconstructs the bundled catalogue as content version 2, before the editorial corrections.
+export function contentVersionTwoCatalog(): ContentCatalog {
+  const bundled = loadBundledCatalog(MIN_SCHEMA_VERSION);
+  return {
+    contentVersion: GRAMMAR_DETAILS_CONTENT_VERSION,
+    minSchemaVersion: bundled.minSchemaVersion,
+    items: bundled.items.map((item) => {
+      const objective = CONTENT_VERSION_2_OBJECTIVES[item.id];
+      if (!objective || !item.grammarSkill) {
+        return item;
+      }
+      return { ...item, grammarSkill: { ...item.grammarSkill, objective } };
+    }),
+  };
+}
+
+export const CONTENT_VERSION_THREE_CORRECTIONS = Object.keys(CONTENT_VERSION_2_OBJECTIVES);
 
 // A small valid curriculum in the content version 2 structure.
 export const CURRICULUM_ITEMS: ContentItem[] = [

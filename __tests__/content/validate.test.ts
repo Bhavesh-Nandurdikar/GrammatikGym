@@ -7,10 +7,12 @@ import {
 } from '../../src/content/manifest';
 import { ContentValidationError, validateCatalog } from '../../src/content/validate';
 import {
+  CONTENT_VERSION_THREE_CORRECTIONS,
   CURRICULUM_ITEMS,
   VERSION_ONE_ITEMS,
   changeItem,
   changeSkill,
+  contentVersionTwoCatalog,
   createCatalog,
 } from '../helpers/contentCatalogs';
 
@@ -104,6 +106,36 @@ describe('bundled A1 curriculum', () => {
     expect(ids).toEqual(
       expect.arrayContaining(['grammar.definite-articles', 'grammar.verb-second']),
     );
+  });
+
+  it('keeps identifiers, groups and prerequisites while correcting seven objectives', () => {
+    const versionTwo = contentVersionTwoCatalog();
+    expect(CONTENT_VERSION).toBe(3);
+    expect(items.map((item) => item.id)).toEqual(versionTwo.items.map((item) => item.id));
+    for (const item of items) {
+      const previous = versionTwo.items.find((entry) => entry.id === item.id);
+      expect(item.title).toBe(previous?.title);
+      expect(item.area).toBe(previous?.area);
+      expect(item.status).toBe(previous?.status);
+      expect(item.grammarGroup).toEqual(previous?.grammarGroup);
+      expect(item.grammarSkill?.group).toBe(previous?.grammarSkill?.group);
+      expect(item.grammarSkill?.level).toBe(previous?.grammarSkill?.level);
+      expect(item.grammarSkill?.position).toBe(previous?.grammarSkill?.position);
+      expect(item.grammarSkill?.prerequisites).toEqual(previous?.grammarSkill?.prerequisites);
+    }
+    expect(
+      items
+        .filter((item) => CONTENT_VERSION_THREE_CORRECTIONS.includes(item.id))
+        .map((item) => item.grammarSkill?.objective),
+    ).toEqual([
+      'Use the nominative forms der, die and das with singular nouns.',
+      'Keep the conjugated verb in second position in main-clause statements, even when a time or place comes first.',
+      'Choose singular informal du, plural informal ihr or formal Sie for the people you are speaking to.',
+      'Use the nominative forms ein and eine to introduce a person or thing.',
+      'Leave out the article in specific contexts, such as professions, nationalities, materials and indefinite plurals.',
+      'In main-clause statements, place the conjugated verb second and the other verb part at the end.',
+      'In main-clause statements, conjugate separable verbs and move the prefix to the end.',
+    ]);
   });
 });
 
