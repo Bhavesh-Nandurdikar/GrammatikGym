@@ -68,7 +68,12 @@ async function synchronizeLearningContent(
   loadCatalog: () => ContentCatalog | Promise<ContentCatalog>,
   schemaVersion: number,
 ): Promise<void> {
-  const installed = await inspectInstalledContent(database, bundledContentVersion, schemaVersion);
+  const installed = await inspectInstalledContent(
+    database,
+    bundledContentVersion,
+    schemaVersion,
+    schemaVersion,
+  );
 
   if (installed.status === 'absent') {
     return;
@@ -91,9 +96,14 @@ async function synchronizeLearningContent(
     throw error;
   }
 
-  await importContentCatalog(database, catalog);
+  await importContentCatalog(database, catalog, schemaVersion);
 
-  const verified = await inspectInstalledContent(database, bundledContentVersion, schemaVersion);
+  const verified = await inspectInstalledContent(
+    database,
+    bundledContentVersion,
+    schemaVersion,
+    schemaVersion,
+  );
   if (verified.status !== 'ready' || verified.contentVersion !== bundledContentVersion) {
     throw new DatabaseInitializationError('unavailable');
   }
@@ -103,9 +113,8 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
   const migrations = options.migrations ?? productionMigrations;
   const databaseName = options.databaseName ?? DATABASE_NAME;
   const bundledContentVersion = options.bundledContentVersion ?? CONTENT_VERSION;
-  const loadCatalog =
-    options.loadCatalog ??
-    (() => loadBundledCatalog(migrations[migrations.length - 1]?.version ?? DATABASE_VERSION));
+  const supportedSchemaVersion = migrations[migrations.length - 1]?.version ?? DATABASE_VERSION;
+  const loadCatalog = options.loadCatalog ?? (() => loadBundledCatalog(supportedSchemaVersion));
 
   let published: DatabaseClient | null = null;
   let active: DatabaseClient | null = null;
@@ -138,7 +147,12 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
 
       const applied = await inspectDatabaseCompatibility(opened, migrations);
       const appliedSchemaVersion = applied[applied.length - 1]?.version ?? 0;
-      await inspectInstalledContent(opened, bundledContentVersion, appliedSchemaVersion);
+      await inspectInstalledContent(
+        opened,
+        bundledContentVersion,
+        appliedSchemaVersion,
+        supportedSchemaVersion,
+      );
       await configureSupportedConnection(opened);
 
       const appliedVersions = new Set(applied.map((row) => row.version));

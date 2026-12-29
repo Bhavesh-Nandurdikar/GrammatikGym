@@ -20,6 +20,10 @@ jest.mock('../src/storage/preferences', () => ({
   getUserSafePreferencesErrorMessage: jest.fn(() => 'Preferences could not be loaded.'),
 }));
 
+jest.mock('../src/storage/curriculum', () => ({
+  loadCurriculum: jest.fn(() => Promise.resolve([])),
+}));
+
 jest.mock('@react-native-community/slider', () => ({
   __esModule: true,
   default: jest.requireActual('./helpers/mockSlider').MockSlider,

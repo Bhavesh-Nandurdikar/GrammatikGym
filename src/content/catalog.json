@@ -1,6 +1,6 @@
 {
-  "contentVersion": 1,
-  "minSchemaVersion": 4,
+  "contentVersion": 3,
+  "minSchemaVersion": 5,
   "items": [
     {
       "id": "vocab.der-tisch",
@@ -18,13 +18,27 @@
       "id": "grammar.definite-articles",
       "area": "grammar",
       "title": "Definite articles",
-      "status": "active"
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 130,
+        "objective": "Use the nominative forms der, die and das with singular nouns.",
+        "prerequisites": ["grammar.noun-gender"]
+      }
     },
     {
       "id": "grammar.verb-second",
       "area": "grammar",
       "title": "Verb-second word order",
-      "status": "active"
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.sentence-structure",
+        "position": 50,
+        "objective": "Keep the conjugated verb in second position in main-clause statements, even when a time or place comes first.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
     },
     {
       "id": "sentence.simple-statement",
@@ -37,6 +51,1075 @@
       "area": "sentence_building",
       "title": "Yes/no question",
       "status": "active"
+    },
+    {
+      "id": "grammar-group.pronouns-and-subjects",
+      "area": "grammar",
+      "title": "Pronouns and subjects",
+      "status": "active",
+      "grammarGroup": {
+        "position": 10
+      }
+    },
+    {
+      "id": "grammar-group.present-tense",
+      "area": "grammar",
+      "title": "Present tense",
+      "status": "active",
+      "grammarGroup": {
+        "position": 20
+      }
+    },
+    {
+      "id": "grammar-group.nouns-and-articles",
+      "area": "grammar",
+      "title": "Nouns and articles",
+      "status": "active",
+      "grammarGroup": {
+        "position": 30
+      }
+    },
+    {
+      "id": "grammar-group.sentence-structure",
+      "area": "grammar",
+      "title": "Sentence structure",
+      "status": "active",
+      "grammarGroup": {
+        "position": 40
+      }
+    },
+    {
+      "id": "grammar-group.questions",
+      "area": "grammar",
+      "title": "Questions",
+      "status": "active",
+      "grammarGroup": {
+        "position": 50
+      }
+    },
+    {
+      "id": "grammar-group.german-cases",
+      "area": "grammar",
+      "title": "German cases",
+      "status": "active",
+      "grammarGroup": {
+        "position": 60
+      }
+    },
+    {
+      "id": "grammar-group.negation",
+      "area": "grammar",
+      "title": "Negation",
+      "status": "active",
+      "grammarGroup": {
+        "position": 70
+      }
+    },
+    {
+      "id": "grammar-group.pronouns-and-possession",
+      "area": "grammar",
+      "title": "Pronouns and possession",
+      "status": "active",
+      "grammarGroup": {
+        "position": 80
+      }
+    },
+    {
+      "id": "grammar-group.special-verbs",
+      "area": "grammar",
+      "title": "Special verbs",
+      "status": "active",
+      "grammarGroup": {
+        "position": 90
+      }
+    },
+    {
+      "id": "grammar-group.prepositions",
+      "area": "grammar",
+      "title": "Prepositions",
+      "status": "active",
+      "grammarGroup": {
+        "position": 100
+      }
+    },
+    {
+      "id": "grammar-group.adjectives-and-connections",
+      "area": "grammar",
+      "title": "Adjectives and connections",
+      "status": "active",
+      "grammarGroup": {
+        "position": 110
+      }
+    },
+    {
+      "id": "grammar-group.past-tense",
+      "area": "grammar",
+      "title": "Past tense",
+      "status": "active",
+      "grammarGroup": {
+        "position": 120
+      }
+    },
+    {
+      "id": "grammar.subject-pronouns",
+      "area": "grammar",
+      "title": "Subject pronouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-subjects",
+        "position": 10,
+        "objective": "Use ich, du, er, sie, es, wir, ihr, sie and Sie as the subject of a sentence.",
+        "prerequisites": []
+      }
+    },
+    {
+      "id": "grammar.sein-present",
+      "area": "grammar",
+      "title": "Present tense of sein",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 20,
+        "objective": "Say who or what someone is with bin, bist, ist, sind and seid.",
+        "prerequisites": ["grammar.subject-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.formal-and-informal-you",
+      "area": "grammar",
+      "title": "Formal and informal you",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-subjects",
+        "position": 30,
+        "objective": "Choose singular informal du, plural informal ihr or formal Sie for the people you are speaking to.",
+        "prerequisites": ["grammar.subject-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.regular-verb-endings",
+      "area": "grammar",
+      "title": "Regular verb endings",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.present-tense",
+        "position": 40,
+        "objective": "Match the verb ending to the subject.",
+        "prerequisites": ["grammar.subject-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.question-words",
+      "area": "grammar",
+      "title": "Questions with question words",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 60,
+        "objective": "Ask for information with wer, was, wann, wo, wie and warum.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.yes-no-questions",
+      "area": "grammar",
+      "title": "Yes/no questions",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 70,
+        "objective": "Start a question with the conjugated verb.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
+    },
+    {
+      "id": "grammar.wo-woher-wohin",
+      "area": "grammar",
+      "title": "Wo, woher and wohin",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 80,
+        "objective": "Ask about location, origin and destination.",
+        "prerequisites": ["grammar.question-words"]
+      }
+    },
+    {
+      "id": "grammar.countries-and-cities",
+      "area": "grammar",
+      "title": "Countries and cities",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 90,
+        "objective": "Use aus, in and nach with places you come from, live in and travel to.",
+        "prerequisites": ["grammar.wo-woher-wohin"]
+      }
+    },
+    {
+      "id": "grammar.verb-ending-spelling",
+      "area": "grammar",
+      "title": "Spelling changes in verb endings",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.present-tense",
+        "position": 100,
+        "objective": "Form verbs such as du arbeitest and du heißt correctly.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
+    },
+    {
+      "id": "grammar.noun-capitalisation",
+      "area": "grammar",
+      "title": "Capitalising nouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 110,
+        "objective": "Write every German noun with a capital letter.",
+        "prerequisites": []
+      }
+    },
+    {
+      "id": "grammar.noun-gender",
+      "area": "grammar",
+      "title": "Noun gender",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 120,
+        "objective": "Recognise masculine, feminine and neuter nouns and learn each noun with its article.",
+        "prerequisites": []
+      }
+    },
+    {
+      "id": "grammar.indefinite-articles",
+      "area": "grammar",
+      "title": "Indefinite articles",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 140,
+        "objective": "Use the nominative forms ein and eine to introduce a person or thing.",
+        "prerequisites": ["grammar.definite-articles"]
+      }
+    },
+    {
+      "id": "grammar.pronouns-for-nouns",
+      "area": "grammar",
+      "title": "Replacing nouns with pronouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-subjects",
+        "position": 150,
+        "objective": "Refer back to a noun with er, sie or es according to its gender.",
+        "prerequisites": ["grammar.subject-pronouns", "grammar.definite-articles"]
+      }
+    },
+    {
+      "id": "grammar.predicate-adjectives",
+      "area": "grammar",
+      "title": "Adjectives after sein",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 160,
+        "objective": "Describe people and things without adding an adjective ending.",
+        "prerequisites": ["grammar.sein-present"]
+      }
+    },
+    {
+      "id": "grammar.haben-present",
+      "area": "grammar",
+      "title": "Present tense of haben",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 170,
+        "objective": "Talk about possession with habe, hast, hat, haben and habt.",
+        "prerequisites": ["grammar.subject-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.noun-plurals",
+      "area": "grammar",
+      "title": "Noun plurals",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 180,
+        "objective": "Recognise common plural patterns and use die with plural nouns.",
+        "prerequisites": ["grammar.definite-articles"]
+      }
+    },
+    {
+      "id": "grammar.zero-article",
+      "area": "grammar",
+      "title": "Nouns without an article",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 190,
+        "objective": "Leave out the article in specific contexts, such as professions, nationalities, materials and indefinite plurals.",
+        "prerequisites": ["grammar.indefinite-articles", "grammar.noun-plurals"]
+      }
+    },
+    {
+      "id": "grammar.wie-viel-wie-viele",
+      "area": "grammar",
+      "title": "Wie viel and wie viele",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 200,
+        "objective": "Ask about amounts and countable numbers.",
+        "prerequisites": ["grammar.question-words", "grammar.noun-plurals"]
+      }
+    },
+    {
+      "id": "grammar.negation-nicht",
+      "area": "grammar",
+      "title": "Negation with nicht",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.negation",
+        "position": 210,
+        "objective": "Make verbs, adjectives and whole statements negative.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.answering-with-doch",
+      "area": "grammar",
+      "title": "Answering with doch",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 220,
+        "objective": "Contradict a negative question or statement with doch.",
+        "prerequisites": ["grammar.yes-no-questions", "grammar.negation-nicht"]
+      }
+    },
+    {
+      "id": "grammar.possessive-articles",
+      "area": "grammar",
+      "title": "Possessive articles",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 230,
+        "objective": "Say who something belongs to with mein, dein, sein, ihr, unser, euer and Ihr.",
+        "prerequisites": ["grammar.subject-pronouns", "grammar.indefinite-articles"]
+      }
+    },
+    {
+      "id": "grammar.possessive-names",
+      "area": "grammar",
+      "title": "Possession with names",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 240,
+        "objective": "Add -s to a name to show possession.",
+        "prerequisites": ["grammar.possessive-articles"]
+      }
+    },
+    {
+      "id": "grammar.nominative-case",
+      "area": "grammar",
+      "title": "Nominative case",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 250,
+        "objective": "Identify the subject and use its articles.",
+        "prerequisites": ["grammar.indefinite-articles"]
+      }
+    },
+    {
+      "id": "grammar.accusative-case",
+      "area": "grammar",
+      "title": "Accusative case",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 260,
+        "objective": "Mark the direct object, using den and einen for masculine nouns.",
+        "prerequisites": ["grammar.nominative-case", "grammar.haben-present"]
+      }
+    },
+    {
+      "id": "grammar.es-gibt",
+      "area": "grammar",
+      "title": "Es gibt",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 270,
+        "objective": "Say that something exists or is available.",
+        "prerequisites": ["grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.negation-kein",
+      "area": "grammar",
+      "title": "Negation with kein",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.negation",
+        "position": 280,
+        "objective": "Negate nouns that have an indefinite article or no article.",
+        "prerequisites": ["grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.nicht-or-kein",
+      "area": "grammar",
+      "title": "Choosing nicht or kein",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.negation",
+        "position": 290,
+        "objective": "Decide which negation a sentence needs.",
+        "prerequisites": ["grammar.negation-nicht", "grammar.negation-kein"]
+      }
+    },
+    {
+      "id": "grammar.stem-vowel-changes",
+      "area": "grammar",
+      "title": "Stem-vowel changes",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.present-tense",
+        "position": 300,
+        "objective": "Use forms such as du fährst, er liest and sie spricht.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
+    },
+    {
+      "id": "grammar.likes-with-gern",
+      "area": "grammar",
+      "title": "Likes with gern",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 310,
+        "objective": "Say what you like doing with a verb and gern.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.coordinating-connectors",
+      "area": "grammar",
+      "title": "Connecting with und, oder, aber and denn",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 320,
+        "objective": "Join two statements without changing their word order.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.time-prepositions",
+      "area": "grammar",
+      "title": "Time prepositions",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 330,
+        "objective": "Use um, am, im and von … bis for times, days and months.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.ordinal-numbers-and-dates",
+      "area": "grammar",
+      "title": "Ordinal numbers and dates",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 340,
+        "objective": "Give dates with phrases such as der dritte Juni and am ersten Mai.",
+        "prerequisites": ["grammar.time-prepositions", "grammar.definite-articles"]
+      }
+    },
+    {
+      "id": "grammar.time-before-place",
+      "area": "grammar",
+      "title": "Time before place",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.sentence-structure",
+        "position": 350,
+        "objective": "Use the common neutral order of time before place, knowing that emphasis can change it.",
+        "prerequisites": ["grammar.time-prepositions", "grammar.countries-and-cities"]
+      }
+    },
+    {
+      "id": "grammar.sequence-adverbs",
+      "area": "grammar",
+      "title": "Ordering events",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 360,
+        "objective": "Use zuerst, dann and danach with the verb in second position.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.present-for-future",
+      "area": "grammar",
+      "title": "Present tense for future plans",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.present-tense",
+        "position": 370,
+        "objective": "Talk about plans with the present tense and a time expression.",
+        "prerequisites": ["grammar.time-prepositions"]
+      }
+    },
+    {
+      "id": "grammar.sentence-bracket",
+      "area": "grammar",
+      "title": "Sentence bracket",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.sentence-structure",
+        "position": 380,
+        "objective": "In main-clause statements, place the conjugated verb second and the other verb part at the end.",
+        "prerequisites": ["grammar.verb-second"]
+      }
+    },
+    {
+      "id": "grammar.separable-verbs",
+      "area": "grammar",
+      "title": "Separable verbs",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 390,
+        "objective": "In main-clause statements, conjugate separable verbs and move the prefix to the end.",
+        "prerequisites": ["grammar.sentence-bracket"]
+      }
+    },
+    {
+      "id": "grammar.modal-verb-forms",
+      "area": "grammar",
+      "title": "Modal verb forms",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 400,
+        "objective": "Conjugate können, müssen, wollen, dürfen, sollen and mögen.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
+    },
+    {
+      "id": "grammar.modal-verb-sentences",
+      "area": "grammar",
+      "title": "Sentences with modal verbs",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 410,
+        "objective": "Put the infinitive at the end of a modal verb sentence.",
+        "prerequisites": ["grammar.modal-verb-forms", "grammar.sentence-bracket"]
+      }
+    },
+    {
+      "id": "grammar.modal-verb-meanings",
+      "area": "grammar",
+      "title": "Choosing a modal verb",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 420,
+        "objective": "Express ability, obligation, intention, permission and advice, and use mögen for general likes.",
+        "prerequisites": ["grammar.modal-verb-sentences", "grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.moechten",
+      "area": "grammar",
+      "title": "Wishes with möchten",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 430,
+        "objective": "Express a wish or polite request with möchten, as distinct from a general like with mögen.",
+        "prerequisites": ["grammar.modal-verb-meanings"]
+      }
+    },
+    {
+      "id": "grammar.wissen",
+      "area": "grammar",
+      "title": "Present tense of wissen",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 440,
+        "objective": "Say what you know with weiß, weißt, wissen and wisst.",
+        "prerequisites": ["grammar.modal-verb-forms"]
+      }
+    },
+    {
+      "id": "grammar.indefinite-man",
+      "area": "grammar",
+      "title": "The pronoun man",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-subjects",
+        "position": 450,
+        "objective": "Make general statements about what people do or may do.",
+        "prerequisites": ["grammar.modal-verb-sentences"]
+      }
+    },
+    {
+      "id": "grammar.nicht-position",
+      "area": "grammar",
+      "title": "Position of nicht",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.negation",
+        "position": 460,
+        "objective": "Place nicht correctly in simple and two-part verb sentences.",
+        "prerequisites": ["grammar.negation-nicht", "grammar.sentence-bracket"]
+      }
+    },
+    {
+      "id": "grammar.accusative-pronouns",
+      "area": "grammar",
+      "title": "Accusative pronouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 470,
+        "objective": "Replace a direct object with mich, dich, ihn, sie, es, uns, euch or Sie.",
+        "prerequisites": ["grammar.accusative-case", "grammar.pronouns-for-nouns"]
+      }
+    },
+    {
+      "id": "grammar.possessive-articles-accusative",
+      "area": "grammar",
+      "title": "Possessive articles in the accusative",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 480,
+        "objective": "Use forms such as meinen and deine with direct objects.",
+        "prerequisites": ["grammar.possessive-articles", "grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.demonstrative-der",
+      "area": "grammar",
+      "title": "Der, die and das as pronouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 490,
+        "objective": "Point to a known person or thing, as in Den nehme ich.",
+        "prerequisites": ["grammar.accusative-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.dieser-and-jeder",
+      "area": "grammar",
+      "title": "The determiners dieser and jeder",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 500,
+        "objective": "Point out a specific thing with dieser and refer to every single one with jeder.",
+        "prerequisites": ["grammar.definite-articles", "grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.accusative-prepositions",
+      "area": "grammar",
+      "title": "Prepositions with the accusative",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 510,
+        "objective": "Use für, ohne, durch, gegen and um.",
+        "prerequisites": ["grammar.accusative-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.imperative-formal",
+      "area": "grammar",
+      "title": "Requests with Sie",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 520,
+        "objective": "Give polite instructions.",
+        "prerequisites": ["grammar.yes-no-questions"]
+      }
+    },
+    {
+      "id": "grammar.imperative-informal",
+      "area": "grammar",
+      "title": "Requests with du and ihr",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.special-verbs",
+        "position": 530,
+        "objective": "Give instructions to people you know.",
+        "prerequisites": ["grammar.imperative-formal", "grammar.stem-vowel-changes"]
+      }
+    },
+    {
+      "id": "grammar.compound-nouns",
+      "area": "grammar",
+      "title": "Compound nouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.nouns-and-articles",
+        "position": 540,
+        "objective": "Use the last part of a compound noun to find its gender.",
+        "prerequisites": ["grammar.definite-articles"]
+      }
+    },
+    {
+      "id": "grammar.negative-words",
+      "area": "grammar",
+      "title": "Nichts, nie and niemand",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.negation",
+        "position": 550,
+        "objective": "Say nothing, never and nobody without adding nicht.",
+        "prerequisites": ["grammar.negation-nicht"]
+      }
+    },
+    {
+      "id": "grammar.past-sein-haben",
+      "area": "grammar",
+      "title": "Past tense of sein and haben",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 560,
+        "objective": "Talk about the past with war and hatte.",
+        "prerequisites": ["grammar.sein-present", "grammar.haben-present"]
+      }
+    },
+    {
+      "id": "grammar.regular-past-participles",
+      "area": "grammar",
+      "title": "Regular past participles",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 570,
+        "objective": "Form participles such as gemacht and gekauft.",
+        "prerequisites": ["grammar.regular-verb-endings"]
+      }
+    },
+    {
+      "id": "grammar.perfect-with-haben",
+      "area": "grammar",
+      "title": "Perfect tense with haben",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 580,
+        "objective": "Combine haben with a participle at the end of the sentence.",
+        "prerequisites": [
+          "grammar.regular-past-participles",
+          "grammar.haben-present",
+          "grammar.sentence-bracket"
+        ]
+      }
+    },
+    {
+      "id": "grammar.irregular-past-participles",
+      "area": "grammar",
+      "title": "Irregular past participles",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 590,
+        "objective": "Use common participles such as gegessen, getrunken and gesehen.",
+        "prerequisites": ["grammar.perfect-with-haben"]
+      }
+    },
+    {
+      "id": "grammar.perfect-with-sein",
+      "area": "grammar",
+      "title": "Perfect tense with sein",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 600,
+        "objective": "Use sein with common verbs of movement and change.",
+        "prerequisites": ["grammar.irregular-past-participles", "grammar.sein-present"]
+      }
+    },
+    {
+      "id": "grammar.prefix-verb-participles",
+      "area": "grammar",
+      "title": "Participles of prefix verbs",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.past-tense",
+        "position": 610,
+        "objective": "Form participles such as eingekauft, besucht and studiert.",
+        "prerequisites": ["grammar.irregular-past-participles", "grammar.separable-verbs"]
+      }
+    },
+    {
+      "id": "grammar.dative-case",
+      "area": "grammar",
+      "title": "Dative case",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 620,
+        "objective": "Recognise and use dem, der, einem and einer in common phrases.",
+        "prerequisites": ["grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.dative-prepositions",
+      "area": "grammar",
+      "title": "Prepositions with the dative",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 630,
+        "objective": "Use mit, bei, zu, von, aus, nach and seit.",
+        "prerequisites": ["grammar.dative-case"]
+      }
+    },
+    {
+      "id": "grammar.location-prepositions",
+      "area": "grammar",
+      "title": "Location with in, an and auf",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 640,
+        "objective": "Use the dative to say where someone or something is, or where an activity takes place.",
+        "prerequisites": ["grammar.dative-case", "grammar.wo-woher-wohin"]
+      }
+    },
+    {
+      "id": "grammar.preposition-contractions",
+      "area": "grammar",
+      "title": "Preposition contractions",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 650,
+        "objective": "Use am, im, beim, vom, zum and zur.",
+        "prerequisites": ["grammar.dative-prepositions", "grammar.location-prepositions"]
+      }
+    },
+    {
+      "id": "grammar.dative-pronouns",
+      "area": "grammar",
+      "title": "Dative pronouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 660,
+        "objective": "Use mir, dir, ihm, ihr, uns, euch, ihnen and Ihnen in common phrases.",
+        "prerequisites": ["grammar.dative-case", "grammar.accusative-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.dative-verbs",
+      "area": "grammar",
+      "title": "Verbs with the dative",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 670,
+        "objective": "Use helfen, danken, gefallen and gehören with a dative person.",
+        "prerequisites": ["grammar.dative-pronouns"]
+      }
+    },
+    {
+      "id": "grammar.dative-plural",
+      "area": "grammar",
+      "title": "Dative plural",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 680,
+        "objective": "Use den and add -n to most plural nouns in the dative.",
+        "prerequisites": ["grammar.dative-case", "grammar.noun-plurals"]
+      }
+    },
+    {
+      "id": "grammar.possessive-articles-dative",
+      "area": "grammar",
+      "title": "Possessive articles in the dative",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.pronouns-and-possession",
+        "position": 690,
+        "objective": "Use forms such as mit meinem Bruder and bei meiner Schwester.",
+        "prerequisites": ["grammar.possessive-articles-accusative", "grammar.dative-prepositions"]
+      }
+    },
+    {
+      "id": "grammar.destination-prepositions",
+      "area": "grammar",
+      "title": "Destination with in, an and auf",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.prepositions",
+        "position": 700,
+        "objective": "Use the accusative for a destination and the dative for a location, even when there is movement within that location.",
+        "prerequisites": ["grammar.location-prepositions", "grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.case-selection",
+      "area": "grammar",
+      "title": "Choosing the right case",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.german-cases",
+        "position": 710,
+        "objective": "Choose nominative, accusative or dative from the noun's role, the verb or the preposition.",
+        "prerequisites": [
+          "grammar.accusative-prepositions",
+          "grammar.dative-prepositions",
+          "grammar.dative-verbs"
+        ]
+      }
+    },
+    {
+      "id": "grammar.wen-and-wem",
+      "area": "grammar",
+      "title": "Asking with wen and wem",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 720,
+        "objective": "Ask about a person in the accusative or dative.",
+        "prerequisites": [
+          "grammar.question-words",
+          "grammar.accusative-case",
+          "grammar.dative-case"
+        ]
+      }
+    },
+    {
+      "id": "grammar.which-questions",
+      "area": "grammar",
+      "title": "Which one with welcher",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.questions",
+        "position": 730,
+        "objective": "Ask someone to choose with welcher, welche or welches.",
+        "prerequisites": ["grammar.question-words", "grammar.dieser-and-jeder"]
+      }
+    },
+    {
+      "id": "grammar.attributive-adjectives",
+      "area": "grammar",
+      "title": "Adjectives before nouns",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 740,
+        "objective": "Use common adjective endings after der, die, das and ein, eine.",
+        "prerequisites": ["grammar.predicate-adjectives", "grammar.accusative-case"]
+      }
+    },
+    {
+      "id": "grammar.comparative-forms",
+      "area": "grammar",
+      "title": "Simple comparisons",
+      "status": "active",
+      "grammarSkill": {
+        "level": "A1",
+        "group": "grammar-group.adjectives-and-connections",
+        "position": 750,
+        "objective": "Compare with common forms such as größer als, besser and lieber.",
+        "prerequisites": ["grammar.predicate-adjectives", "grammar.likes-with-gern"]
+      }
     }
   ]
 }
