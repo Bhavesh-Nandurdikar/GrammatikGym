@@ -1,25 +1,51 @@
 import { createDatabaseSession } from '../../src/storage/database';
 import { DatabaseInitializationError } from '../../src/storage/errors';
 import { productionMigrations } from '../../src/storage/migrations';
-import type { DatabaseClient } from '../../src/storage/types';
+import type { DatabaseClient, SqlValue } from '../../src/storage/types';
 
 type FakeDatabase = DatabaseClient & {
   statements: string[];
   closed: boolean;
+  contentStateReadStarted: Promise<void>;
+};
+
+type FakeItem = {
+  id: string;
+  area: string;
+  title: string;
+  status: string;
+  revised_in_content_version: number;
 };
 
 function createFakeDatabase(options?: {
   objects?: { name: string; type: string }[];
   history?: { version: number; name: string; applied_at: string }[];
   failOnWal?: boolean;
+  delayContentStateRead?: Promise<void>;
 }): FakeDatabase {
   const statements: string[] = [];
   const objects = options?.objects ?? [];
   const history = options?.history ?? [];
+  const items = new Map<string, FakeItem>();
+  let contentState: { id: number; content_version: number; imported_at: string } | null = null;
   let closed = false;
+  let markContentStateReadStarted: (() => void) | undefined;
+  const contentStateReadStarted = new Promise<void>((resolve) => {
+    markContentStateReadStarted = resolve;
+  });
+
+  function rememberTable(source: string): void {
+    const match = source.match(/CREATE TABLE\s+(\w+)/i);
+    const name = match?.[1];
+    if (!name || objects.some((object) => object.name === name)) {
+      return;
+    }
+    objects.push({ name, type: 'table' });
+  }
 
   const database: FakeDatabase = {
     statements,
+    contentStateReadStarted,
     get closed() {
       return closed;
     },
@@ -28,9 +54,7 @@ function createFakeDatabase(options?: {
       if (options?.failOnWal && source.includes('journal_mode')) {
         throw new Error('wal failed');
       }
-      if (source.includes('CREATE TABLE schema_migrations')) {
-        objects.splice(0, objects.length, { name: 'schema_migrations', type: 'table' });
-      }
+      rememberTable(source);
     },
     async runAsync(source, params = []) {
       statements.push(source);
@@ -41,8 +65,63 @@ function createFakeDatabase(options?: {
           applied_at: String(params[2]),
         });
       }
+      if (source.includes('INSERT INTO content_items')) {
+        items.set(String(params[0]), {
+          id: String(params[0]),
+          area: String(params[1]),
+          title: String(params[2]),
+          status: String(params[3]),
+          revised_in_content_version: Number(params[4]),
+        });
+      }
+      if (source.includes('UPDATE content_items') && source.includes('SET title')) {
+        const current = items.get(String(params[3]));
+        if (current) {
+          current.title = String(params[0]);
+          current.status = String(params[1]);
+          current.revised_in_content_version = Number(params[2]);
+        }
+      }
+      if (source.includes('UPDATE content_items') && source.includes('SET status')) {
+        const current = items.get(String(params[2]));
+        if (current) {
+          current.status = String(params[0]);
+          current.revised_in_content_version = Number(params[1]);
+        }
+      }
+      if (source.includes('INSERT INTO content_state')) {
+        contentState = {
+          id: Number(params[0]),
+          content_version: Number(params[1]),
+          imported_at: String(params[2]),
+        };
+      }
+      if (source.includes('UPDATE content_state')) {
+        contentState = {
+          id: 1,
+          content_version: Number(params[0]),
+          imported_at: String(params[1]),
+        };
+      }
     },
-    async getFirstAsync<T>() {
+    async getFirstAsync<T>(source: string, params: readonly SqlValue[] = []) {
+      statements.push(source);
+      if (source.includes('sqlite_master') && source.includes('name = ?')) {
+        const found = objects.find(
+          (object) => object.name === params[0] && object.type === 'table',
+        );
+        return (found ? { name: found.name } : null) as T | null;
+      }
+      if (source.includes('COUNT(*)') && source.includes('content_items')) {
+        return { count: items.size } as T;
+      }
+      if (source.includes('FROM content_state')) {
+        if (options?.delayContentStateRead && contentState) {
+          markContentStateReadStarted?.();
+          await options.delayContentStateRead;
+        }
+        return contentState as T | null;
+      }
       return null as T | null;
     },
     async getAllAsync<T>(source: string) {
@@ -50,12 +129,34 @@ function createFakeDatabase(options?: {
       if (source.includes('sqlite_master')) {
         return objects as T[];
       }
+      if (source.includes('table_info(content_state)')) {
+        return [
+          { name: 'id', type: 'INTEGER', notnull: 1, pk: 1 },
+          { name: 'content_version', type: 'INTEGER', notnull: 1, pk: 0 },
+          { name: 'imported_at', type: 'TEXT', notnull: 1, pk: 0 },
+        ] as T[];
+      }
+      if (source.includes('table_info(content_items)')) {
+        return [
+          { name: 'id', type: 'TEXT', notnull: 1, pk: 1 },
+          { name: 'area', type: 'TEXT', notnull: 1, pk: 0 },
+          { name: 'title', type: 'TEXT', notnull: 1, pk: 0 },
+          { name: 'status', type: 'TEXT', notnull: 1, pk: 0 },
+          { name: 'revised_in_content_version', type: 'INTEGER', notnull: 1, pk: 0 },
+        ] as T[];
+      }
       if (source.includes('table_info')) {
         return [
           { name: 'version', type: 'INTEGER', notnull: 1, pk: 1 },
           { name: 'name', type: 'TEXT', notnull: 1, pk: 0 },
           { name: 'applied_at', type: 'TEXT', notnull: 1, pk: 0 },
         ] as T[];
+      }
+      if (source.includes('FROM content_state')) {
+        return (contentState ? [contentState] : []) as T[];
+      }
+      if (source.includes('FROM content_items')) {
+        return [...items.values()] as T[];
       }
       if (source.includes('schema_migrations')) {
         return history as T[];
@@ -147,6 +248,28 @@ describe('mocked database initialization', () => {
     await session.initialize();
     expect(opened).toHaveLength(2);
     expect(session.getDatabase()).toBe(second);
+  });
+
+  it('rechecks initialization generation after the final content-state read', async () => {
+    let releaseRead: (() => void) | undefined;
+    const delayedRead = new Promise<void>((resolve) => {
+      releaseRead = resolve;
+    });
+    const fake = createFakeDatabase({ delayContentStateRead: delayedRead });
+    const session = createDatabaseSession({
+      open: async () => fake,
+    });
+
+    const pendingInit = session.initialize();
+    await fake.contentStateReadStarted;
+    const closing = session.close();
+    expect(() => session.getDatabase()).toThrow(DatabaseInitializationError);
+
+    releaseRead?.();
+    await closing;
+    await expect(pendingInit).rejects.toBeInstanceOf(DatabaseInitializationError);
+    expect(fake.closed).toBe(true);
+    expect(() => session.getDatabase()).toThrow(DatabaseInitializationError);
   });
 
   it('does not publish a stale connection if close runs during initialization', async () => {

@@ -38,9 +38,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where code belongs.
 - Distribute future vocabulary, grammar and exercise updates through normal application updates.
 - Do not reset or overwrite user learning progress when content or schema versions change.
 - Use stable content identifiers. User progress must reference those identifiers.
+- Keep content identifiers immutable, even when titles or other learning content are corrected.
 - Apply content updates in a transaction.
 - Support skipped schema and content versions when an installation jumps across app releases.
 - Keep curriculum data separate from user-generated learning data.
+- Increment the learning-content version for every bundled content change. Unchanged versions are
+  not reimported.
+- Validate the bundled catalogue with `npm test` before publishing a content update.
 
 ## Design principles
 
