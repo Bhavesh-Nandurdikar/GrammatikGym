@@ -3,6 +3,7 @@ import { createDatabaseSession } from '../../src/storage/database';
 import { createSchemaMigrations } from '../../src/storage/migrations/001_create_schema_migrations';
 import { createUserPreferences } from '../../src/storage/migrations/002_create_user_preferences';
 import { enforceIntegerPreferenceWeights } from '../../src/storage/migrations/003_enforce_integer_preference_weights';
+import { importContentCatalog } from '../../src/storage/contentImport';
 import { readPreferences, writePreferences } from '../../src/storage/preferences';
 import type { ContentCatalog } from '../../src/content/manifest';
 import type { DatabaseClient, Migration } from '../../src/storage/types';
@@ -41,7 +42,7 @@ function createSession(
     catalog?: ContentCatalog;
     bundledContentVersion?: number;
     open?: (filePath: string) => DatabaseClient;
-    loadCatalog?: () => ContentCatalog;
+    loadCatalog?: () => ContentCatalog | Promise<ContentCatalog>;
   },
 ) {
   let loadCount = 0;
@@ -372,6 +373,117 @@ describe('SQLite integration: learning-content import', () => {
     });
     await expect(session.initialize()).rejects.toMatchObject({ kind: 'unavailable' });
     expect(await readContentState(filePath)).toBeNull();
+  });
+
+  it('rejects schema 4 databases whose content tables are missing before changing the database', async () => {
+    const first = createSession(filePath);
+    await first.session.initialize();
+    await first.session.close();
+
+    await withRawDatabase(filePath, async (database) => {
+      await database.execAsync('PRAGMA journal_mode = DELETE');
+      await database.execAsync('DROP TABLE content_items');
+      await database.execAsync('DROP TABLE content_state');
+    });
+    const before = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+
+    const statements: string[] = [];
+    const reopened = createSession(filePath, {
+      open: (path) => {
+        const client = openNodeDatabase(path);
+        return {
+          ...client,
+          async execAsync(source) {
+            statements.push(source);
+            return client.execAsync(source);
+          },
+        };
+      },
+    });
+    await expect(reopened.session.initialize()).rejects.toMatchObject({ kind: 'unsupported' });
+    expect(statements.some((statement) => statement.includes('journal_mode'))).toBe(false);
+
+    const after = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+    expect(after).toEqual(before);
+  });
+
+  it('rejects schema 3 databases that already contain content tables before enabling WAL', async () => {
+    const first = createSession(filePath, { migrations: f005Migrations });
+    await first.session.initialize();
+    await first.session.close();
+
+    await withRawDatabase(filePath, async (database) => {
+      await database.execAsync('PRAGMA journal_mode = DELETE');
+      await database.execAsync(`
+        CREATE TABLE content_state (
+          id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+          content_version INTEGER NOT NULL,
+          imported_at TEXT NOT NULL
+        )
+      `);
+      await database.execAsync(`
+        CREATE TABLE content_items (
+          id TEXT PRIMARY KEY NOT NULL,
+          area TEXT NOT NULL,
+          title TEXT NOT NULL,
+          status TEXT NOT NULL,
+          revised_in_content_version INTEGER NOT NULL
+        )
+      `);
+    });
+    const before = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+
+    const statements: string[] = [];
+    const upgraded = createSession(filePath, {
+      open: (path) => {
+        const client = openNodeDatabase(path);
+        return {
+          ...client,
+          async execAsync(source) {
+            statements.push(source);
+            return client.execAsync(source);
+          },
+        };
+      },
+    });
+    await expect(upgraded.session.initialize()).rejects.toMatchObject({ kind: 'unsupported' });
+    expect(statements.some((statement) => statement.includes('journal_mode'))).toBe(false);
+
+    const after = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+    expect(after).toEqual(before);
+  });
+
+  it('skips a same-version import inside the transaction without changing timestamps', async () => {
+    const first = createSession(filePath);
+    await first.session.initialize();
+    const originalState = await readContentState(filePath);
+    const originalItems = await readContentItems(filePath);
+    await importContentCatalog(first.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS));
+    await first.session.close();
+
+    expect(await readContentState(filePath)).toEqual(originalState);
+    expect(await readContentItems(filePath)).toEqual(originalItems);
+  });
+
+  it('rejects a content downgrade inside the import transaction', async () => {
+    const first = createSession(filePath);
+    await first.session.initialize();
+    await first.session.close();
+
+    const upgraded = createSession(filePath, {
+      catalog: createCatalog(2, VERSION_TWO_ITEMS),
+    });
+    await upgraded.session.initialize();
+    const upgradedState = await readContentState(filePath);
+    const upgradedItems = await readContentItems(filePath);
+
+    await expect(
+      importContentCatalog(upgraded.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS)),
+    ).rejects.toMatchObject({ kind: 'unsupported' });
+    await upgraded.session.close();
+
+    expect(await readContentState(filePath)).toEqual(upgradedState);
+    expect(await readContentItems(filePath)).toEqual(upgradedItems);
   });
 
   it('fails safely when curriculum rows exist without content state', async () => {

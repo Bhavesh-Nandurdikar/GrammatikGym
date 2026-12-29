@@ -6,6 +6,7 @@ import type { DatabaseClient, SqlValue } from '../../src/storage/types';
 type FakeDatabase = DatabaseClient & {
   statements: string[];
   closed: boolean;
+  contentStateReadStarted: Promise<void>;
 };
 
 type FakeItem = {
@@ -20,6 +21,7 @@ function createFakeDatabase(options?: {
   objects?: { name: string; type: string }[];
   history?: { version: number; name: string; applied_at: string }[];
   failOnWal?: boolean;
+  delayContentStateRead?: Promise<void>;
 }): FakeDatabase {
   const statements: string[] = [];
   const objects = options?.objects ?? [];
@@ -27,6 +29,10 @@ function createFakeDatabase(options?: {
   const items = new Map<string, FakeItem>();
   let contentState: { id: number; content_version: number; imported_at: string } | null = null;
   let closed = false;
+  let markContentStateReadStarted: (() => void) | undefined;
+  const contentStateReadStarted = new Promise<void>((resolve) => {
+    markContentStateReadStarted = resolve;
+  });
 
   function rememberTable(source: string): void {
     const match = source.match(/CREATE TABLE\s+(\w+)/i);
@@ -39,6 +45,7 @@ function createFakeDatabase(options?: {
 
   const database: FakeDatabase = {
     statements,
+    contentStateReadStarted,
     get closed() {
       return closed;
     },
@@ -109,6 +116,10 @@ function createFakeDatabase(options?: {
         return { count: items.size } as T;
       }
       if (source.includes('FROM content_state')) {
+        if (options?.delayContentStateRead && contentState) {
+          markContentStateReadStarted?.();
+          await options.delayContentStateRead;
+        }
         return contentState as T | null;
       }
       return null as T | null;
@@ -237,6 +248,28 @@ describe('mocked database initialization', () => {
     await session.initialize();
     expect(opened).toHaveLength(2);
     expect(session.getDatabase()).toBe(second);
+  });
+
+  it('rechecks initialization generation after the final content-state read', async () => {
+    let releaseRead: (() => void) | undefined;
+    const delayedRead = new Promise<void>((resolve) => {
+      releaseRead = resolve;
+    });
+    const fake = createFakeDatabase({ delayContentStateRead: delayedRead });
+    const session = createDatabaseSession({
+      open: async () => fake,
+    });
+
+    const pendingInit = session.initialize();
+    await fake.contentStateReadStarted;
+    const closing = session.close();
+    expect(() => session.getDatabase()).toThrow(DatabaseInitializationError);
+
+    releaseRead?.();
+    await closing;
+    await expect(pendingInit).rejects.toBeInstanceOf(DatabaseInitializationError);
+    expect(fake.closed).toBe(true);
+    expect(() => session.getDatabase()).toThrow(DatabaseInitializationError);
   });
 
   it('does not publish a stale connection if close runs during initialization', async () => {

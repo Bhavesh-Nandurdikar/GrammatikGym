@@ -1,3 +1,4 @@
+import { MIN_SCHEMA_VERSION } from '../content/manifest';
 import { DatabaseInitializationError } from './errors';
 import type { DatabaseClient } from './types';
 
@@ -65,14 +66,20 @@ async function tableExists(database: DatabaseClient, name: string): Promise<bool
 export async function inspectInstalledContent(
   database: DatabaseClient,
   bundledContentVersion: number,
+  appliedSchemaVersion: number,
 ): Promise<{ status: InstalledContentStatus; contentVersion: number | null }> {
   const hasState = await tableExists(database, 'content_state');
   const hasItems = await tableExists(database, 'content_items');
+  const schemaRequiresContentTables = appliedSchemaVersion >= MIN_SCHEMA_VERSION;
 
-  if (!hasState && !hasItems) {
+  if (!schemaRequiresContentTables) {
+    if (hasState || hasItems) {
+      unsupported();
+    }
     return { status: 'absent', contentVersion: null };
   }
-  if (hasState !== hasItems) {
+
+  if (!hasState || !hasItems) {
     unsupported();
   }
 

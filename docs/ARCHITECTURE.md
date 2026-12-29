@@ -107,12 +107,15 @@ fields. They must not copy identity, area or status, and they must not introduce
 store.
 
 Learning-content version 1 is imported from `src/content/catalog.json` after schema migrations and
-before the connection is published. Import is transactional and skipped when the installed content
-version already matches the bundled version. Unchanged-version startup does not load the catalogue.
-A content upgrade applies the current snapshot, including skipped versions. Corrections keep the
-same identifier. Retirement marks a record retired and does not delete it. Unsupported newer content
-is rejected before WAL or migrations when the content tables already exist. Curriculum rows without
-content state fail safely and are not silently reimported.
+before the connection is published. The catalogue is loaded lazily, and only when an import is required. Import is transactional and skipped when the installed content version already
+matches the bundled version. The import transaction rechecks the installed version, rejects
+downgrades and leaves timestamps unchanged for same-version imports. Unchanged-version startup does
+not load the catalogue. A content upgrade applies the current snapshot, including skipped versions.
+Corrections keep the same identifier. Retirement marks a record retired and does not delete it.
+Read-only inspection rejects unsupported newer content and inconsistent schema history versus
+content-table presence before WAL or migrations. Curriculum rows without content state fail safely
+and are not silently reimported. The initialization generation is rechecked immediately before the
+connection is published.
 
 Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
 immediately. Focus sliders show training percentages that total 100 and persist when sliding

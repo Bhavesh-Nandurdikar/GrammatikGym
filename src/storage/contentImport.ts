@@ -19,6 +19,19 @@ export async function importContentCatalog(
   catalog: ContentCatalog,
 ): Promise<void> {
   await database.withTransactionAsync(async () => {
+    const installed = await database.getFirstAsync<{ content_version: number }>(
+      'SELECT content_version FROM content_state WHERE id = ?',
+      [1],
+    );
+    if (installed) {
+      if (installed.content_version > catalog.contentVersion) {
+        throw new DatabaseInitializationError('unsupported');
+      }
+      if (installed.content_version === catalog.contentVersion) {
+        return;
+      }
+    }
+
     const existing = await readItems(database);
     const incomingIds = new Set(catalog.items.map((item) => item.id));
 

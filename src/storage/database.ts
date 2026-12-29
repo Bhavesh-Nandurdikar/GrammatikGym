@@ -21,7 +21,7 @@ type SessionOptions = {
   migrations?: readonly Migration[];
   databaseName?: string;
   bundledContentVersion?: number;
-  loadCatalog?: () => ContentCatalog;
+  loadCatalog?: () => ContentCatalog | Promise<ContentCatalog>;
 };
 
 async function applyMigration(database: DatabaseClient, migration: Migration): Promise<void> {
@@ -61,15 +61,12 @@ function logDevelopmentStorageState(
 async function synchronizeLearningContent(
   database: DatabaseClient,
   bundledContentVersion: number,
-  loadCatalog: () => ContentCatalog,
+  loadCatalog: () => ContentCatalog | Promise<ContentCatalog>,
   schemaVersion: number,
 ): Promise<void> {
-  const installed = await inspectInstalledContent(database, bundledContentVersion);
+  const installed = await inspectInstalledContent(database, bundledContentVersion, schemaVersion);
 
   if (installed.status === 'absent') {
-    if (schemaVersion >= 4) {
-      throw new DatabaseInitializationError('unsupported');
-    }
     return;
   }
 
@@ -79,7 +76,7 @@ async function synchronizeLearningContent(
 
   let catalog: ContentCatalog;
   try {
-    catalog = validateCatalog(loadCatalog(), {
+    catalog = validateCatalog(await loadCatalog(), {
       contentVersion: bundledContentVersion,
       maxSchemaVersion: schemaVersion,
     });
@@ -92,7 +89,7 @@ async function synchronizeLearningContent(
 
   await importContentCatalog(database, catalog);
 
-  const verified = await inspectInstalledContent(database, bundledContentVersion);
+  const verified = await inspectInstalledContent(database, bundledContentVersion, schemaVersion);
   if (verified.status !== 'ready' || verified.contentVersion !== bundledContentVersion) {
     throw new DatabaseInitializationError('unavailable');
   }
@@ -136,7 +133,8 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
       }
 
       const applied = await inspectDatabaseCompatibility(opened, migrations);
-      await inspectInstalledContent(opened, bundledContentVersion);
+      const appliedSchemaVersion = applied[applied.length - 1]?.version ?? 0;
+      await inspectInstalledContent(opened, bundledContentVersion, appliedSchemaVersion);
       await configureSupportedConnection(opened);
 
       const appliedVersions = new Set(applied.map((row) => row.version));
@@ -150,13 +148,13 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
       const schemaVersion = history[history.length - 1]?.version ?? 0;
       await synchronizeLearningContent(opened, bundledContentVersion, loadCatalog, schemaVersion);
 
+      const installedContent =
+        schemaVersion >= 4 ? await readInstalledContentVersion(opened) : null;
+      logDevelopmentStorageState(history, installedContent);
       if (token !== generation) {
         throw new DatabaseInitializationError('unavailable');
       }
 
-      const installedContent =
-        schemaVersion >= 4 ? await readInstalledContentVersion(opened) : null;
-      logDevelopmentStorageState(history, installedContent);
       published = opened;
       opened = null;
       active = null;
