@@ -1,4 +1,9 @@
+import {
+  GRAMMAR_DETAILS_CONTENT_VERSION,
+  GRAMMAR_TABLES_SCHEMA_VERSION,
+} from '../content/manifest';
 import { DatabaseInitializationError } from './errors';
+import { isGrammarDataConsistent } from './grammarConsistency';
 import { CONTENT_TABLES_SCHEMA_VERSION } from './migrations';
 import type { DatabaseClient } from './types';
 
@@ -30,6 +35,24 @@ const CONTENT_ITEM_COLUMNS = [
   { name: 'status', type: 'TEXT', notnull: 1, pk: 0 },
   { name: 'revised_in_content_version', type: 'INTEGER', notnull: 1, pk: 0 },
 ] as const;
+
+const GRAMMAR_TABLE_COLUMNS = {
+  grammar_groups: [
+    { name: 'id', type: 'TEXT', notnull: 1, pk: 1 },
+    { name: 'position', type: 'INTEGER', notnull: 1, pk: 0 },
+  ],
+  grammar_skills: [
+    { name: 'id', type: 'TEXT', notnull: 1, pk: 1 },
+    { name: 'group_id', type: 'TEXT', notnull: 1, pk: 0 },
+    { name: 'cefr_level', type: 'TEXT', notnull: 1, pk: 0 },
+    { name: 'position', type: 'INTEGER', notnull: 1, pk: 0 },
+    { name: 'objective', type: 'TEXT', notnull: 1, pk: 0 },
+  ],
+  grammar_skill_prerequisites: [
+    { name: 'skill_id', type: 'TEXT', notnull: 1, pk: 1 },
+    { name: 'prerequisite_id', type: 'TEXT', notnull: 1, pk: 2 },
+  ],
+} as const;
 
 function unsupported(): never {
   throw new DatabaseInitializationError('unsupported');
@@ -63,11 +86,29 @@ async function tableExists(database: DatabaseClient, name: string): Promise<bool
   return row?.name === name;
 }
 
+async function assertGrammarTables(database: DatabaseClient, expected: boolean): Promise<void> {
+  for (const [name, columns] of Object.entries(GRAMMAR_TABLE_COLUMNS)) {
+    if ((await tableExists(database, name)) !== expected) {
+      unsupported();
+    }
+    if (
+      expected &&
+      !columnsMatch(await database.getAllAsync<TableColumn>(`PRAGMA table_info(${name})`), columns)
+    ) {
+      unsupported();
+    }
+  }
+}
+
 export async function inspectInstalledContent(
   database: DatabaseClient,
   bundledContentVersion: number,
   appliedSchemaVersion: number,
+  supportedSchemaVersion: number,
 ): Promise<{ status: InstalledContentStatus; contentVersion: number | null }> {
+  const hasGrammarTables = appliedSchemaVersion >= GRAMMAR_TABLES_SCHEMA_VERSION;
+  await assertGrammarTables(database, hasGrammarTables);
+
   const hasState = await tableExists(database, 'content_state');
   const hasItems = await tableExists(database, 'content_items');
   const schemaRequiresContentTables = appliedSchemaVersion >= CONTENT_TABLES_SCHEMA_VERSION;
@@ -101,10 +142,13 @@ export async function inspectInstalledContent(
   const itemCount = Number(itemCountRow?.count ?? 0);
 
   if (stateRows.length === 0) {
-    if (itemCount === 0) {
-      return { status: 'uninitialized', contentVersion: null };
+    if (itemCount > 0) {
+      unsupported();
     }
-    unsupported();
+    if (hasGrammarTables && !(await isGrammarDataConsistent(database, null))) {
+      unsupported();
+    }
+    return { status: 'uninitialized', contentVersion: null };
   }
 
   if (stateRows.length !== 1) {
@@ -129,6 +173,18 @@ export async function inspectInstalledContent(
   }
 
   if (state.content_version > bundledContentVersion) {
+    unsupported();
+  }
+
+  if (hasGrammarTables) {
+    if (!(await isGrammarDataConsistent(database, state.content_version))) {
+      unsupported();
+    }
+  } else if (
+    supportedSchemaVersion >= GRAMMAR_TABLES_SCHEMA_VERSION &&
+    state.content_version >= GRAMMAR_DETAILS_CONTENT_VERSION
+  ) {
+    // Content that needs typed grammar details cannot have been imported without their tables.
     unsupported();
   }
 

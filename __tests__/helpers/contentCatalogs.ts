@@ -1,4 +1,4 @@
-import type { ContentCatalog, ContentItem } from '../../src/content/manifest';
+import type { ContentCatalog, ContentItem, GrammarSkillDetails } from '../../src/content/manifest';
 
 export const VERSION_ONE_ITEMS: ContentItem[] = [
   {
@@ -38,6 +38,101 @@ export const VERSION_ONE_ITEMS: ContentItem[] = [
     status: 'active',
   },
 ];
+
+// A small valid curriculum in the content version 2 structure.
+export const CURRICULUM_ITEMS: ContentItem[] = [
+  ...VERSION_ONE_ITEMS.map((item): ContentItem => {
+    if (item.id === 'grammar.definite-articles') {
+      return {
+        ...item,
+        grammarSkill: {
+          level: 'A1',
+          group: 'grammar-group.articles',
+          position: 20,
+          objective: 'Use der, die and das.',
+          prerequisites: ['grammar.noun-gender'],
+        },
+      };
+    }
+    if (item.id === 'grammar.verb-second') {
+      return {
+        ...item,
+        grammarSkill: {
+          level: 'A1',
+          group: 'grammar-group.sentences',
+          position: 30,
+          objective: 'Keep the verb second.',
+          prerequisites: [],
+        },
+      };
+    }
+    return item;
+  }),
+  {
+    id: 'grammar-group.articles',
+    area: 'grammar',
+    title: 'Articles',
+    status: 'active',
+    grammarGroup: { position: 10 },
+  },
+  {
+    id: 'grammar-group.sentences',
+    area: 'grammar',
+    title: 'Sentences',
+    status: 'active',
+    grammarGroup: { position: 20 },
+  },
+  {
+    id: 'grammar.noun-gender',
+    area: 'grammar',
+    title: 'Noun gender',
+    status: 'active',
+    grammarSkill: {
+      level: 'A1',
+      group: 'grammar-group.articles',
+      position: 10,
+      objective: 'Recognise noun gender.',
+      prerequisites: [],
+    },
+  },
+  {
+    id: 'grammar.sentence-bracket',
+    area: 'grammar',
+    title: 'Sentence bracket',
+    status: 'active',
+    grammarSkill: {
+      level: 'A1',
+      group: 'grammar-group.sentences',
+      position: 40,
+      objective: 'Close the sentence with the second verb part.',
+      prerequisites: ['grammar.verb-second', 'grammar.definite-articles'],
+    },
+  },
+];
+
+export function changeItem(
+  items: ContentItem[],
+  id: string,
+  change: (item: ContentItem) => ContentItem,
+): ContentItem[] {
+  if (!items.some((item) => item.id === id)) {
+    throw new Error(`Unknown fixture item: ${id}`);
+  }
+  return items.map((item) => (item.id === id ? change(item) : item));
+}
+
+export function changeSkill(
+  items: ContentItem[],
+  id: string,
+  change: Partial<GrammarSkillDetails>,
+): ContentItem[] {
+  return changeItem(items, id, (item) => {
+    if (!item.grammarSkill) {
+      throw new Error(`Fixture item is not a skill: ${id}`);
+    }
+    return { ...item, grammarSkill: { ...item.grammarSkill, ...change } };
+  });
+}
 
 export function createCatalog(
   contentVersion: number,

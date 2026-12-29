@@ -145,6 +145,27 @@ function createFakeDatabase(options?: {
           { name: 'revised_in_content_version', type: 'INTEGER', notnull: 1, pk: 0 },
         ] as T[];
       }
+      if (source.includes('table_info(grammar_groups)')) {
+        return [
+          { name: 'id', type: 'TEXT', notnull: 1, pk: 1 },
+          { name: 'position', type: 'INTEGER', notnull: 1, pk: 0 },
+        ] as T[];
+      }
+      if (source.includes('table_info(grammar_skills)')) {
+        return [
+          { name: 'id', type: 'TEXT', notnull: 1, pk: 1 },
+          { name: 'group_id', type: 'TEXT', notnull: 1, pk: 0 },
+          { name: 'cefr_level', type: 'TEXT', notnull: 1, pk: 0 },
+          { name: 'position', type: 'INTEGER', notnull: 1, pk: 0 },
+          { name: 'objective', type: 'TEXT', notnull: 1, pk: 0 },
+        ] as T[];
+      }
+      if (source.includes('table_info(grammar_skill_prerequisites)')) {
+        return [
+          { name: 'skill_id', type: 'TEXT', notnull: 1, pk: 1 },
+          { name: 'prerequisite_id', type: 'TEXT', notnull: 1, pk: 2 },
+        ] as T[];
+      }
       if (source.includes('table_info')) {
         return [
           { name: 'version', type: 'INTEGER', notnull: 1, pk: 1 },

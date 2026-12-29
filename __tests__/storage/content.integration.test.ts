@@ -1,20 +1,19 @@
 import { DEFAULT_PREFERENCES, type UserPreferences } from '../../src/domain/preferences';
 import { createDatabaseSession } from '../../src/storage/database';
 import { productionMigrations } from '../../src/storage/migrations';
-import { createSchemaMigrations } from '../../src/storage/migrations/001_create_schema_migrations';
-import { createUserPreferences } from '../../src/storage/migrations/002_create_user_preferences';
-import { enforceIntegerPreferenceWeights } from '../../src/storage/migrations/003_enforce_integer_preference_weights';
 import { importContentCatalog } from '../../src/storage/contentImport';
 import { readPreferences, writePreferences } from '../../src/storage/preferences';
-import type { ContentCatalog } from '../../src/content/manifest';
+import type { ContentCatalog, ContentItem } from '../../src/content/manifest';
 import type { DatabaseClient, Migration } from '../../src/storage/types';
 import {
+  CURRICULUM_ITEMS,
   VERSION_ONE_ITEMS,
   VERSION_THREE_ITEMS,
   VERSION_TWO_ITEMS,
   createCatalog,
 } from '../helpers/contentCatalogs';
 import { snapshotDatabase } from '../helpers/databaseSnapshot';
+import { f005Migrations, f006Migrations } from '../helpers/historicalReleases';
 import {
   createTempDatabasePath,
   openNodeDatabase,
@@ -22,11 +21,12 @@ import {
   withRawDatabase,
 } from '../helpers/nodeSqliteAdapter';
 
-const f005Migrations: readonly Migration[] = [
-  createSchemaMigrations,
-  createUserPreferences,
-  enforceIntegerPreferenceWeights,
-];
+const DAS_BUCH: ContentItem = {
+  id: 'vocab.das-buch',
+  area: 'vocabulary',
+  title: 'das Buch',
+  status: 'active',
+};
 
 type ContentRow = {
   id: string;
@@ -36,6 +36,7 @@ type ContentRow = {
   revised_in_content_version: number;
 };
 
+// These tests describe the F006 release, so they run against its exact migrations by default.
 function createSession(
   filePath: string,
   options?: {
@@ -49,7 +50,7 @@ function createSession(
   let loadCount = 0;
   const catalog = options?.catalog ?? createCatalog(1, VERSION_ONE_ITEMS);
   const session = createDatabaseSession({
-    migrations: options?.migrations,
+    migrations: options?.migrations ?? f006Migrations,
     bundledContentVersion: options?.bundledContentVersion ?? catalog.contentVersion,
     loadCatalog:
       options?.loadCatalog ??
@@ -142,8 +143,8 @@ describe('SQLite integration: learning-content import', () => {
     expect(items).toHaveLength(6);
   });
 
-  it('upgrades a schema-4 database to schema 5 when incoming content requires schema 5', async () => {
-    const first = createSession(filePath);
+  it('upgrades a schema-5 database to schema 6 when incoming content requires schema 6', async () => {
+    const first = createSession(filePath, { migrations: productionMigrations });
     await first.session.initialize();
     const saved: UserPreferences = {
       ...DEFAULT_PREFERENCES,
@@ -154,23 +155,23 @@ describe('SQLite integration: learning-content import', () => {
     const originalItems = await readContentItems(filePath);
     await first.session.close();
 
-    const versionFive: Migration = {
-      version: 5,
-      name: '005_test_content_schema_requirement',
+    const versionSix: Migration = {
+      version: 6,
+      name: '006_test_content_schema_requirement',
       async up(database) {
         await database.execAsync(
-          'CREATE TABLE schema_five_marker (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
+          'CREATE TABLE schema_six_marker (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
         );
-        await database.runAsync('INSERT INTO schema_five_marker (id, label) VALUES (?, ?)', [
+        await database.runAsync('INSERT INTO schema_six_marker (id, label) VALUES (?, ?)', [
           1,
-          'schema-5',
+          'schema-6',
         ]);
       },
     };
 
     const upgraded = createSession(filePath, {
-      migrations: [...productionMigrations, versionFive],
-      catalog: createCatalog(2, VERSION_TWO_ITEMS, 5),
+      migrations: [...productionMigrations, versionSix],
+      catalog: createCatalog(2, [...CURRICULUM_ITEMS, DAS_BUCH], 6),
     });
     await upgraded.session.initialize();
     const history = await withRawDatabase(filePath, (database) =>
@@ -180,7 +181,7 @@ describe('SQLite integration: learning-content import', () => {
     );
     const marker = await withRawDatabase(filePath, (database) =>
       database.getAllAsync<{ id: number; label: string }>(
-        'SELECT id, label FROM schema_five_marker',
+        'SELECT id, label FROM schema_six_marker',
       ),
     );
     const restored = await readPreferences(upgraded.session.getDatabase());
@@ -188,9 +189,9 @@ describe('SQLite integration: learning-content import', () => {
     const state = await readContentState(filePath);
     await upgraded.session.close();
 
-    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5]);
-    expect(history[4]?.name).toBe('005_test_content_schema_requirement');
-    expect(marker).toEqual([{ id: 1, label: 'schema-5' }]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(history[5]?.name).toBe('006_test_content_schema_requirement');
+    expect(marker).toEqual([{ id: 1, label: 'schema-6' }]);
     expect(restored).toEqual(saved);
     expect(state?.content_version).toBe(2);
     expect(items.find((item) => item.id === 'vocab.das-buch')).toMatchObject({
@@ -516,7 +517,7 @@ describe('SQLite integration: learning-content import', () => {
     await first.session.initialize();
     const originalState = await readContentState(filePath);
     const originalItems = await readContentItems(filePath);
-    await importContentCatalog(first.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS));
+    await importContentCatalog(first.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS), 4);
     await first.session.close();
 
     expect(await readContentState(filePath)).toEqual(originalState);
@@ -536,7 +537,7 @@ describe('SQLite integration: learning-content import', () => {
     const upgradedItems = await readContentItems(filePath);
 
     await expect(
-      importContentCatalog(upgraded.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS)),
+      importContentCatalog(upgraded.session.getDatabase(), createCatalog(1, VERSION_ONE_ITEMS), 4),
     ).rejects.toMatchObject({ kind: 'unsupported' });
     await upgraded.session.close();
 
@@ -652,7 +653,7 @@ describe('SQLite integration: learning-content import', () => {
 
     await Promise.all([session.initialize(), session.initialize(), session.initialize()]);
     expect(openCount).toBe(1);
-    expect((await readContentItems(filePath)).length).toBe(6);
+    expect((await readContentItems(filePath)).length).toBe(91);
     await session.close();
   });
 });

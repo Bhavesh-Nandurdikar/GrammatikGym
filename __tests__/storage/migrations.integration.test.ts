@@ -9,12 +9,18 @@ import { createDatabaseSession } from '../../src/storage/database';
 import { DatabaseInitializationError } from '../../src/storage/errors';
 import { productionMigrations } from '../../src/storage/migrations';
 import type { Migration } from '../../src/storage/types';
+import { f006Release } from '../helpers/historicalReleases';
 
 const ONE_MEGABYTE = 1024 * 1024;
 
-function createSession(filePath: string, migrations: readonly Migration[] = productionMigrations) {
+// The schema-4 tests run against the exact F006 release. Current-release tests pass no overrides.
+function createSession(
+  filePath: string,
+  migrations: readonly Migration[] = f006Release.migrations,
+) {
   let openCount = 0;
   const session = createDatabaseSession({
+    ...f006Release,
     migrations,
     open: async () => {
       openCount += 1;
@@ -26,6 +32,13 @@ function createSession(filePath: string, migrations: readonly Migration[] = prod
     session,
     getOpenCount: () => openCount,
   };
+}
+
+function createCurrentSession(
+  filePath: string,
+  migrations: readonly Migration[] = productionMigrations,
+) {
+  return createDatabaseSession({ migrations, open: async () => openNodeDatabase(filePath) });
 }
 
 async function readHistory(filePath: string) {
@@ -98,9 +111,9 @@ describe('SQLite integration: migrations', () => {
   });
 
   it('applies later migrations in order and preserves existing rows', async () => {
-    const versionFive: Migration = {
-      version: 5,
-      name: '005_test_preserved_items',
+    const versionSix: Migration = {
+      version: 6,
+      name: '006_test_preserved_items',
       async up(database) {
         await database.execAsync(
           'CREATE TABLE preserved_items (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
@@ -111,29 +124,33 @@ describe('SQLite integration: migrations', () => {
         ]);
       },
     };
-    const versionSix: Migration = {
-      version: 6,
-      name: '006_test_add_note',
+    const versionSeven: Migration = {
+      version: 7,
+      name: '007_test_add_note',
       async up(database) {
         await database.execAsync('ALTER TABLE preserved_items ADD COLUMN note TEXT');
       },
     };
 
-    const first = createSession(filePath, [...productionMigrations, versionFive]);
-    await first.session.initialize();
-    await first.session.close();
+    const first = createCurrentSession(filePath, [...productionMigrations, versionSix]);
+    await first.initialize();
+    await first.close();
 
-    const second = createSession(filePath, [...productionMigrations, versionFive, versionSix]);
-    await second.session.initialize();
+    const second = createCurrentSession(filePath, [
+      ...productionMigrations,
+      versionSix,
+      versionSeven,
+    ]);
+    await second.initialize();
     const rows = await withRawDatabase(filePath, (database) =>
       database.getAllAsync<{ id: number; label: string; note: string | null }>(
         'SELECT id, label, note FROM preserved_items',
       ),
     );
     const history = await readHistory(filePath);
-    await second.session.close();
+    await second.close();
 
-    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(rows).toEqual([{ id: 1, label: 'keep-me', note: null }]);
   });
 
@@ -184,7 +201,7 @@ describe('SQLite integration: migrations', () => {
     await first.session.initialize();
     await first.session.close();
 
-    const failed = createSession(filePath, [...productionMigrations, failingLater]);
+    const failed = createSession(filePath, [...f006Release.migrations, failingLater]);
     await expect(failed.session.initialize()).rejects.toBeInstanceOf(DatabaseInitializationError);
 
     const snapshot = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
@@ -329,6 +346,7 @@ describe('SQLite integration: migrations', () => {
   it('retries on the same session after a failed open without deleting the database file', async () => {
     let attempts = 0;
     const session = createDatabaseSession({
+      ...f006Release,
       open: async () => {
         attempts += 1;
         if (attempts === 1) {
@@ -354,7 +372,7 @@ describe('SQLite integration: migrations', () => {
     const original = await readHistory(filePath);
     await first.session.close();
 
-    const unsupported = createSession(filePath, productionMigrations);
+    const unsupported = createSession(filePath);
     await withRawDatabase(filePath, async (database) => {
       await database.execAsync('DROP TABLE schema_migrations');
       await database.execAsync(
@@ -374,7 +392,7 @@ describe('SQLite integration: migrations', () => {
   });
 
   it('keeps the initial desktop SQLite footprint under 1 MB while open and after close', async () => {
-    const { session } = createSession(filePath);
+    const session = createCurrentSession(filePath);
     const started = Date.now();
     await session.initialize();
     const firstInitMs = Date.now() - started;
@@ -382,11 +400,11 @@ describe('SQLite integration: migrations', () => {
     await session.close();
     const closedSizes = measureDatabaseFiles(filePath);
 
-    const reopen = createSession(filePath);
+    const reopen = createCurrentSession(filePath);
     const reopenStarted = Date.now();
-    await reopen.session.initialize();
+    await reopen.initialize();
     const reopenMs = Date.now() - reopenStarted;
-    await reopen.session.close();
+    await reopen.close();
 
     console.log(
       JSON.stringify({
@@ -400,5 +418,90 @@ describe('SQLite integration: migrations', () => {
 
     expect(openSizes.total).toBeLessThan(ONE_MEGABYTE);
     expect(closedSizes.total).toBeLessThan(ONE_MEGABYTE);
+  });
+});
+
+describe('SQLite integration: current schema version 5', () => {
+  let directory: string;
+  let filePath: string;
+
+  beforeEach(() => {
+    const temp = createTempDatabasePath();
+    directory = temp.directory;
+    filePath = temp.filePath;
+  });
+
+  afterEach(() => {
+    removeTempDirectory(directory);
+  });
+
+  it('records versions 1 to 5 on first initialization and keeps them on reopen', async () => {
+    const first = createCurrentSession(filePath);
+    await first.initialize();
+    await first.initialize();
+    await first.close();
+    const original = await readHistory(filePath);
+
+    expect(original.map((row) => row.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(original[4]?.name).toBe('005_create_grammar_curriculum');
+
+    const second = createCurrentSession(filePath);
+    await second.initialize();
+    await second.close();
+    expect(await readHistory(filePath)).toEqual(original);
+  });
+
+  it('shares one initialization across concurrent callers', async () => {
+    const session = createCurrentSession(filePath);
+    await Promise.all([session.initialize(), session.initialize(), session.initialize()]);
+    await session.close();
+    expect(await readHistory(filePath)).toHaveLength(5);
+  });
+
+  it('rolls back a later failing migration and keeps schema 5 usable', async () => {
+    const first = createCurrentSession(filePath);
+    await first.initialize();
+    await first.close();
+    const before = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+
+    const failed = createCurrentSession(filePath, [
+      ...productionMigrations,
+      {
+        version: 6,
+        name: '006_test_fail',
+        async up(database) {
+          await database.execAsync('CREATE TABLE later_items (id INTEGER PRIMARY KEY NOT NULL)');
+          throw new Error('later migration failed');
+        },
+      },
+    ]);
+    await expect(failed.initialize()).rejects.toMatchObject({ kind: 'unavailable' });
+    expect(await withRawDatabase(filePath, (database) => snapshotDatabase(database))).toEqual(
+      before,
+    );
+
+    const retry = createCurrentSession(filePath);
+    await retry.initialize();
+    await retry.close();
+  });
+
+  it('leaves a newer schema version 6 logically unchanged', async () => {
+    const first = createCurrentSession(filePath);
+    await first.initialize();
+    await first.close();
+    await withRawDatabase(filePath, (database) =>
+      database.runAsync(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+        [6, '006_future', '2027-01-01T00:00:00.000Z'],
+      ),
+    );
+    const before = await withRawDatabase(filePath, (database) => snapshotDatabase(database));
+
+    await expect(createCurrentSession(filePath).initialize()).rejects.toMatchObject({
+      kind: 'unsupported',
+    });
+    expect(await withRawDatabase(filePath, (database) => snapshotDatabase(database))).toEqual(
+      before,
+    );
   });
 });

@@ -8,6 +8,7 @@ import {
   writePreferences,
 } from '../../src/storage/preferences';
 import type { Migration } from '../../src/storage/types';
+import { f006Release } from '../helpers/historicalReleases';
 import {
   createTempDatabasePath,
   openNodeDatabase,
@@ -15,8 +16,12 @@ import {
   withRawDatabase,
 } from '../helpers/nodeSqliteAdapter';
 
-function createSession(filePath: string, migrations?: readonly Migration[]) {
+function createSession(
+  filePath: string,
+  migrations: readonly Migration[] = f006Release.migrations,
+) {
   return createDatabaseSession({
+    ...f006Release,
     migrations,
     open: async () => openNodeDatabase(filePath),
   });

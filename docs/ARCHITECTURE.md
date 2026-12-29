@@ -14,10 +14,11 @@ app.json                Expo configuration
 assets/                 app icons and the bundled Ionicons font
 src/navigation/         React Navigation stacks and tabs
 src/screens/            one component per screen
-src/components/         shared header, screen layout, sliders and database error state
-src/domain/             preference types, validation and training-plan allocation
+src/components/         shared header, screen layout, sliders, grammar groups and database error state
+src/domain/             preference and curriculum types, validation and training-plan allocation
 src/content/            bundled learning-content catalogue, loader and validation
-src/storage/            local SQLite connection, inspection, migrations, content import and preferences
+src/storage/            local SQLite connection, inspection, migrations, content import, curriculum
+                        and preferences
 src/theme/              application, learning and feedback colours, spacing and typography
 __tests__/              tests for the root component, theme, content, storage and preferences
 docs/                   architecture, privacy and feature documents
@@ -25,8 +26,9 @@ docs/                   architecture, privacy and feature documents
 
 `App.tsx` loads the local icon font, initializes the local SQLite database and renders the root
 navigator after both have settled. Font loading and database initialization start concurrently.
-Navigation configuration stays in `src/navigation/`. Home, Learn, Practice and Progress remain
-placeholders. Settings is the preferences screen. Screens do not contain navigation setup or SQL.
+Navigation configuration stays in `src/navigation/`. Home, Practice and Progress remain placeholders.
+Learn is the curriculum browser. Settings is the preferences screen. Screens do not contain
+navigation setup or SQL.
 
 ## Navigation
 
@@ -108,16 +110,38 @@ record. Later typed curriculum tables must reference these identifiers and store
 fields. They must not copy identity, area or status, and they must not introduce a second curriculum
 store.
 
-Learning-content version 1 is imported from `src/content/catalog.json` after schema migrations and
+Schema version 5 adds the typed grammar tables `grammar_groups`, `grammar_skills` and
+`grammar_skill_prerequisites`. Groups and skills are both `content_items` records, and the typed
+tables hold only order, group, CEFR level, objective and prerequisites. Two permanent constants record
+this history and never increase: `GRAMMAR_TABLES_SCHEMA_VERSION` (5) and
+`GRAMMAR_DETAILS_CONTENT_VERSION` (2), the first content release that fills the tables. Both are
+independent of the minimum schema that a later content release requires. The rule that each grammar
+record is a group or a skill belongs to the catalogue validator, not the schema, so a later grammar
+type can add its own table.
+
+Installed grammar data is checked with read-only SQL and without loading the catalogue. The grammar
+tables must be empty until content version 2 is imported, and complete and consistent from then on.
+Inconsistent data fails as unsupported before WAL or migrations and is not repaired automatically. The
+same check runs before an import commits. It cannot detect a skill whose registry and typed rows were
+both removed, a single missing prerequisite link or altered text.
+
+Learning content is imported from `src/content/catalog.json` after schema migrations and
 before the connection is published. The catalogue is loaded lazily, and only when an import is required. Import is transactional and skipped when the installed content version already
 matches the bundled version. The import transaction rechecks the installed version, rejects
 downgrades and leaves timestamps unchanged for same-version imports. Unchanged-version startup does
 not load the catalogue. A content upgrade applies the current snapshot, including skipped versions.
+The catalogue is validated before any content write. Migrations and import are separate transactions, so
+a completed migration can remain after a failed import, and Retry finishes the import. An import cannot
+drop installed grammar details or turn one grammar type into another.
 Corrections keep the same identifier. Retirement marks a record retired and does not delete it.
 Read-only inspection rejects unsupported newer content and inconsistent schema history versus
 content-table presence before WAL or migrations. Curriculum rows without content state fail safely
 and are not silently reimported. The initialization generation is rechecked immediately before the
 connection is published.
+
+Learn reads the CEFR level from preferences and then the active skills for that level in one ordered
+query. Expanded groups are component state, so they survive tab changes and are not stored. The
+recommended sequence and prerequisites are stored but not shown. They never restrict access.
 
 Settings loads preferences after the database is ready. Duration changes and Reset to balanced persist
 immediately. Focus sliders show training percentages that total 100 and persist when sliding
