@@ -1,4 +1,5 @@
 export const CONTENT_VERSION = 1;
+// Minimum schema required by the current bundled content release.
 export const MIN_SCHEMA_VERSION = 4;
 
 export const CONTENT_AREAS = ['vocabulary', 'grammar', 'sentence_building'] as const;

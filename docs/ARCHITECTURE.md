@@ -99,8 +99,10 @@ normalisation. Schema version 3 rebuilds that table so duration and focus weight
 integers. Preference reads and writes use parameterised SQL. Invalid or
 missing preference data is not replaced with defaults.
 
-Schema version 4 adds empty `content_state` and `content_items` tables. It does not seed curriculum
-rows. `content_items` is the permanent identity registry for learning content: stable identifiers,
+Schema version 4 permanently introduces empty `content_state` and `content_items` tables. That
+introduction version is independent of the minimum schema required by a later bundled content
+release. A schema-4 database can therefore migrate to a newer schema when incoming content requires
+it. Migration 004 does not seed curriculum rows. `content_items` is the permanent identity registry for learning content: stable identifiers,
 area, catalogue title, active or retired status, and the content version that last changed the
 record. Later typed curriculum tables must reference these identifiers and store only type-specific
 fields. They must not copy identity, area or status, and they must not introduce a second curriculum

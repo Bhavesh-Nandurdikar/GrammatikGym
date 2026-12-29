@@ -5,7 +5,11 @@ import { importContentCatalog, readInstalledContentVersion } from './contentImpo
 import { inspectInstalledContent } from './contentInspect';
 import { DatabaseInitializationError } from './errors';
 import { assertMigrationRegistry, inspectDatabaseCompatibility } from './inspect';
-import { DATABASE_VERSION, productionMigrations } from './migrations';
+import {
+  CONTENT_TABLES_SCHEMA_VERSION,
+  DATABASE_VERSION,
+  productionMigrations,
+} from './migrations';
 import type { DatabaseClient, Migration, OpenDatabase } from './types';
 
 export const DATABASE_NAME = 'grammatikgym.db';
@@ -149,7 +153,9 @@ export function createDatabaseSession(options: SessionOptions): DatabaseSession 
       await synchronizeLearningContent(opened, bundledContentVersion, loadCatalog, schemaVersion);
 
       const installedContent =
-        schemaVersion >= 4 ? await readInstalledContentVersion(opened) : null;
+        schemaVersion >= CONTENT_TABLES_SCHEMA_VERSION
+          ? await readInstalledContentVersion(opened)
+          : null;
       logDevelopmentStorageState(history, installedContent);
       if (token !== generation) {
         throw new DatabaseInitializationError('unavailable');

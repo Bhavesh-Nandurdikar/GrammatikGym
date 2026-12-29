@@ -1,5 +1,5 @@
-import { MIN_SCHEMA_VERSION } from '../content/manifest';
 import { DatabaseInitializationError } from './errors';
+import { CONTENT_TABLES_SCHEMA_VERSION } from './migrations';
 import type { DatabaseClient } from './types';
 
 export type InstalledContentStatus = 'absent' | 'uninitialized' | 'ready';
@@ -70,7 +70,7 @@ export async function inspectInstalledContent(
 ): Promise<{ status: InstalledContentStatus; contentVersion: number | null }> {
   const hasState = await tableExists(database, 'content_state');
   const hasItems = await tableExists(database, 'content_items');
-  const schemaRequiresContentTables = appliedSchemaVersion >= MIN_SCHEMA_VERSION;
+  const schemaRequiresContentTables = appliedSchemaVersion >= CONTENT_TABLES_SCHEMA_VERSION;
 
   if (!schemaRequiresContentTables) {
     if (hasState || hasItems) {

@@ -1,5 +1,6 @@
 import { DEFAULT_PREFERENCES, type UserPreferences } from '../../src/domain/preferences';
 import { createDatabaseSession } from '../../src/storage/database';
+import { productionMigrations } from '../../src/storage/migrations';
 import { createSchemaMigrations } from '../../src/storage/migrations/001_create_schema_migrations';
 import { createUserPreferences } from '../../src/storage/migrations/002_create_user_preferences';
 import { enforceIntegerPreferenceWeights } from '../../src/storage/migrations/003_enforce_integer_preference_weights';
@@ -139,6 +140,63 @@ describe('SQLite integration: learning-content import', () => {
     expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4]);
     expect(restored).toEqual(saved);
     expect(items).toHaveLength(6);
+  });
+
+  it('upgrades a schema-4 database to schema 5 when incoming content requires schema 5', async () => {
+    const first = createSession(filePath);
+    await first.session.initialize();
+    const saved: UserPreferences = {
+      ...DEFAULT_PREFERENCES,
+      dailyTrainingMinutes: 20,
+      focusWeights: { vocabulary: 50, grammar: 30, sentenceBuilding: 20 },
+    };
+    await writePreferences(first.session.getDatabase(), saved);
+    const originalItems = await readContentItems(filePath);
+    await first.session.close();
+
+    const versionFive: Migration = {
+      version: 5,
+      name: '005_test_content_schema_requirement',
+      async up(database) {
+        await database.execAsync(
+          'CREATE TABLE schema_five_marker (id INTEGER PRIMARY KEY NOT NULL, label TEXT NOT NULL)',
+        );
+        await database.runAsync('INSERT INTO schema_five_marker (id, label) VALUES (?, ?)', [
+          1,
+          'schema-5',
+        ]);
+      },
+    };
+
+    const upgraded = createSession(filePath, {
+      migrations: [...productionMigrations, versionFive],
+      catalog: createCatalog(2, VERSION_TWO_ITEMS, 5),
+    });
+    await upgraded.session.initialize();
+    const history = await withRawDatabase(filePath, (database) =>
+      database.getAllAsync<{ version: number; name: string }>(
+        'SELECT version, name FROM schema_migrations ORDER BY version',
+      ),
+    );
+    const marker = await withRawDatabase(filePath, (database) =>
+      database.getAllAsync<{ id: number; label: string }>(
+        'SELECT id, label FROM schema_five_marker',
+      ),
+    );
+    const restored = await readPreferences(upgraded.session.getDatabase());
+    const items = await readContentItems(filePath);
+    const state = await readContentState(filePath);
+    await upgraded.session.close();
+
+    expect(history.map((row) => row.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(history[4]?.name).toBe('005_test_content_schema_requirement');
+    expect(marker).toEqual([{ id: 1, label: 'schema-5' }]);
+    expect(restored).toEqual(saved);
+    expect(state?.content_version).toBe(2);
+    expect(items.find((item) => item.id === 'vocab.das-buch')).toMatchObject({
+      title: 'das Buch',
+    });
+    expect(originalItems).toHaveLength(6);
   });
 
   it('reopens without reloading or rewriting unchanged content', async () => {

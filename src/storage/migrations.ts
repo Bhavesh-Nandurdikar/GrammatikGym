@@ -5,6 +5,7 @@ import { createContentImportInfrastructure } from './migrations/004_create_conte
 import type { Migration } from './types';
 
 export const DATABASE_VERSION = 4;
+export const CONTENT_TABLES_SCHEMA_VERSION = 4;
 
 export const productionMigrations: readonly Migration[] = [
   createSchemaMigrations,
